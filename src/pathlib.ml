@@ -973,8 +973,8 @@ module MakePath(A: ACCESSOR)(PP: FULL_PURE_PATH) : PATH
           if Stdcompat.String.equal (Str.slice ~stop:1 homedir) "~" then
             raise (Exn.RuntimeError "Could not determine home directory.")
         in
-        let drv, root, tail = parse_path homedir in
-        from_parsed_parts drv root (tail @ (List.slice ~start:1 tail))
+        let drv, root, homedir_tail = parse_path homedir in
+        from_parsed_parts drv root (homedir_tail @ (List.slice ~start:1 (tail self)))
       else
         self
 

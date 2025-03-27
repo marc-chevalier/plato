@@ -77,38 +77,40 @@ let normcase (s: string) : string = s
 
 let expanduser (path: string) : string =
   let exception Return of string in
-  let tilde = "~" in
-  if Stdcompat.String.starts_with ~prefix:tilde path |> not then
-    path
-  else
-    let i = Str.find ~start:1 "/" path in
-    let i =
-      if i < 0 then
-        Stdcompat.String.length path
-      else
-        i
-    in
-    let userhome =
-      if i = 1 then
-        match Sys.getenv_opt "HOME" with
-        | Some userhome -> userhome
-        | None ->
-          try
-            (Unix.getuid () |> Unix.getpwuid).Unix.pw_dir
-          with Not_found -> raise (Return path)
-      else
-        let name = Str.slice ~start:1 ~stop:i path in
-        try
-          let pwent = Unix.getpwnam name in
-          pwent.Unix.pw_dir
-        with Not_found -> raise (Return path)
-    in
-    let userhome = Str.rstrip ~chars:"/" userhome in
-    let userhome = userhome ^ (Str.slice ~start:i path) in
-    if Str.bool userhome then
-      userhome
+  try
+    let tilde = "~" in
+    if Stdcompat.String.starts_with ~prefix:tilde path |> not then
+      path
     else
-      "/"
+      let i = Str.find ~start:1 "/" path in
+      let i =
+        if i < 0 then
+          Stdcompat.String.length path
+        else
+          i
+      in
+      let userhome =
+        if i = 1 then
+          match Sys.getenv_opt "HOME" with
+          | Some userhome -> userhome
+          | None ->
+            try
+              (Unix.getuid () |> Unix.getpwuid).Unix.pw_dir
+            with Not_found -> raise (Return path)
+        else
+          let name = Str.slice ~start:1 ~stop:i path in
+          try
+            let pwent = Unix.getpwnam name in
+            pwent.Unix.pw_dir
+          with Not_found -> raise (Return path)
+      in
+      let userhome = Str.rstrip ~chars:"/" userhome in
+      let userhome = userhome ^ (Str.slice ~start:i path) in
+      if Str.bool userhome then
+        userhome
+      else
+        "/"
+  with Return path -> path
 
 let is_reserved (_drive: string) (_root: string) (_tail: string list) : bool =
   false
@@ -116,5 +118,5 @@ let is_reserved (_drive: string) (_root: string) (_tail: string list) : bool =
 let is_absolute (_drive: string) (_root: string) (raw_paths: string list) : bool =
   Stdcompat.List.exists (Stdcompat.String.starts_with ~prefix:"/") raw_paths
 
-  let has_drv = false
-  let is_supported = Sys.unix
+let has_drv = false
+let is_supported = Sys.unix
