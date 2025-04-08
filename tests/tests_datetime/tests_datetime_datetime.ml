@@ -46,34 +46,54 @@ let test_make_success : test =
   in
   "test_make" >::: List.map make_test test_cases
 
-  let test_isoformat : test =
-    let test_cases = [
-      101, 2, 3, 4, 5, 6, 0, "auto", "0101-02-03U04:05:06";
-      102, 2, 3, 4, 5, 6, 0, "milliseconds", "0102-02-03U04:05:06:000";
-      102, 2, 3, 4, 5, 6, 0, "microseconds", "0102-02-03U04:05:06:000000";
-      103, 2, 3, 4, 5, 6, 7, "auto", "0103-02-03U04:05:06:000007";
-      104, 2, 3, 4, 5, 6, 7, "milliseconds", "0104-02-03U04:05:06:000";
-      104, 2, 3, 4, 5, 6, 7, "microseconds", "0104-02-03U04:05:06:000007";
-      105, 2, 3, 4, 5, 6, 7, "seconds", "0105-02-03U04:05:06";
-      106, 2, 3, 4, 5, 6, 7, "minutes", "0106-02-03U04:05";
-      107, 2, 3, 4, 5, 6, 7, "hours", "0107-02-03U04";
-    ]
+let test_isoformat : test =
+  let test_cases = [
+    101, 2, 3, 4, 5, 6, 0, "auto", "0101-02-03U04:05:06";
+    102, 2, 3, 4, 5, 6, 0, "milliseconds", "0102-02-03U04:05:06:000";
+    102, 2, 3, 4, 5, 6, 0, "microseconds", "0102-02-03U04:05:06:000000";
+    103, 2, 3, 4, 5, 6, 7, "auto", "0103-02-03U04:05:06:000007";
+    104, 2, 3, 4, 5, 6, 7, "milliseconds", "0104-02-03U04:05:06:000";
+    104, 2, 3, 4, 5, 6, 7, "microseconds", "0104-02-03U04:05:06:000007";
+    105, 2, 3, 4, 5, 6, 7, "seconds", "0105-02-03U04:05:06";
+    106, 2, 3, 4, 5, 6, 7, "minutes", "0106-02-03U04:05";
+    107, 2, 3, 4, 5, 6, 7, "hours", "0107-02-03U04";
+  ]
+  in
+  let make_test (year, month, day, hour, minute, second, microsecond, timespec, expected: int * int * int * int * int * int * int * string * string) : test =
+    let case _ : unit =
+      assert_equal
+        expected
+        (Datetime.make year month day ~hour ~minute ~second ~microsecond () |> Datetime.isoformat ~sep:'U' ~timespec)
+        ~cmp:String.equal
+        ~printer:(fun x -> x)
     in
-    let make_test (year, month, day, hour, minute, second, microsecond, timespec, expected: int * int * int * int * int * int * int * string * string) : test =
-      let case _ : unit =
-        assert_equal
-          expected
-          (Datetime.make year month day ~hour ~minute ~second ~microsecond () |> Datetime.isoformat ~sep:'U' ~timespec)
-          ~cmp:String.equal
-          ~printer:(fun x -> x)
-      in
-      "" >:: case
+    "" >:: case
+  in
+  "test_make" >::: List.map make_test test_cases
+
+let test_fromisoformat : test = 
+  let test_cases = [
+    "2025-04-08 13:11:46", 2025, 4, 8, 13, 11, 46, 0;
+    "2025-04-08T13:11:46", 2025, 4, 8, 13, 11, 46, 0;
+    "2025-04-08U13:11:46", 2025, 4, 8, 13, 11, 46, 0;
+  ]
+  in
+  let make_test (string, year, month, day, hour, minute, second, microsecond: string * int * int * int * int * int * int * int) : test =
+    let case _ : unit =
+      assert_equal
+        (Datetime.fromisoformat string)
+        (Datetime.make year month day ~hour ~minute ~second ~microsecond ())
+        ~cmp:(fun lhs rhs -> Datetime.compare lhs rhs = 0)
+        ~printer:(fun x -> Datetime.isoformat x)
     in
-    "test_make" >::: List.map make_test test_cases
+    "" >:: case
+  in
+  "test_make" >::: List.map make_test test_cases
 
 let test : test =
   "posix_pure_path" >::: [
     test_make_fail;
     test_make_success;
     test_isoformat;
+    test_fromisoformat;
   ]

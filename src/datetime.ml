@@ -151,8 +151,8 @@ let parse_hh_mm_ss_ff (tstr: string) : int * int * int * int =
       raise (Exn.ValueError "Incomplete time component");
     let () = time_comps.(comp) <- Str.slice ~start:pos ~stop:(pos + 2) tstr |> int_of_string in
     let pos = pos + 2 in
-    let next_char = Str.slice ~start:pos ~stop:(pos + 2) tstr in
-    if Str.bool next_char || comp >= 2 then
+    let next_char = Str.slice ~start:pos ~stop:(pos + 1) tstr in
+    if Str.bool next_char |> not || comp >= 2 then
       pos
     else if next_char <> ":" then
       raise (Exn.ValueError "Invalid time separator: ^ next_char")
