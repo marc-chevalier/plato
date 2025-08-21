@@ -873,7 +873,7 @@ module TimeDatetimeTZ =
           let days1 = toordinal self in
           let days2 = toordinal other in
           let secs1 = self.second + self.minute*60 + self.hour*3600 in
-          let secs2 = other.second + self.minute*60 + self.hour*3600 in
+          let secs2 = other.second + other.minute*60 + other.hour*3600 in
           let base = Timedelta.make ~days:(days1-days2) ~seconds:(secs1-secs2) ~microseconds:(self.microsecond -other.microsecond) () in
           if self.tzinfo == other.tzinfo then
             base
