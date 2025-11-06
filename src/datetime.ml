@@ -111,7 +111,7 @@ let build_struct_time (y: int) (m: int) (d: int) (hh: int) (mm: int) (ss: int) (
     tm_isdst = dstflag;
   }
 
-let format_time ?(timespec: string = "auto") (hh: int) (mm: int) (ss: int) (us: int) : string =
+let format_time (fmt: Format.formatter) ?(timespec: string = "auto") (hh: int) (mm: int) (ss: int) (us: int) : unit =
   let timespec, us =
     if timespec = "auto" then
       begin (if us = 0 then "seconds" else "microseconds"), us end
@@ -121,15 +121,15 @@ let format_time ?(timespec: string = "auto") (hh: int) (mm: int) (ss: int) (us: 
       timespec, us
   in
   if timespec = "hours" then
-    Format.asprintf "%02d"  hh
+    Format.fprintf fmt "%02d" hh
   else if timespec = "minutes" then
-    Format.asprintf "%02d:%02d"  hh mm
+    Format.fprintf fmt "%02d:%02d" hh mm
   else if timespec = "seconds" then
-    Format.asprintf "%02d:%02d:%02d"  hh mm ss
+    Format.fprintf fmt "%02d:%02d:%02d" hh mm ss
   else if timespec = "milliseconds" then
-    Format.asprintf "%02d:%02d:%02d:%03d" hh mm ss us
+    Format.fprintf fmt "%02d:%02d:%02d:%03d" hh mm ss us
   else if timespec = "microseconds" then
-    Format.asprintf "%02d:%02d:%02d:%06d" hh mm ss us
+    Format.fprintf fmt "%02d:%02d:%02d:%06d" hh mm ss us
   else
     raise (Exn.ValueError "Unknown timespec value")
 
@@ -254,26 +254,25 @@ module Timedelta =
         args := ["0"];
       Format.asprintf "%s.%s(%s)" __MODULE__ "datetime" (Stdcompat.String.concat "" (Stdcompat.List.rev !args))
 
-    let to_string (self: t) : string =
+    let pp (fmt: Format.formatter) (self: t) : unit =
       let mm, ss = divmod self.seconds 60 in
       let hh, mm = divmod mm 60 in
-      let s = Format.asprintf "%d:%02d:%02d" hh mm ss in
-      let s =
+      let () =
         if self.days <> 0 then
-          let plural (n: int) : string =
-            if abs n <> 1 then "s" else ""
+          let plural (fmt: Format.formatter) (n: int) : unit =
+            if abs n <> 1 then Format.pp_print_string fmt "s" else Format.pp_print_string fmt  ""
           in
-          Format.asprintf "%d days%s, %s" self.days (plural self.days) s
-        else
-          s
+          Format.fprintf fmt "%d day%a, " self.days plural self.days
       in
-      let s =
+      let () = Format.fprintf fmt "%d:%02d:%02d" hh mm ss in
+      let () =
         if self.microseconds <> 0 then
-          Format.asprintf "%s.%06d" s self.microseconds
-        else
-          s
+          Format.fprintf fmt "%06d" self.microseconds
       in
-      s
+      ()
+
+    let to_string (self: t) : string =
+      Format.asprintf "%a" pp self
 
     let total_seconds (self: t) : float =
       float_of_int ((self.days * 86400 + self.seconds) * 1_000_000 + self.microseconds) /. 1e6
@@ -787,15 +786,17 @@ module TimeDatetimeTZ =
           let off = utcoffset self in
           format_offset off
 
-        let isoformat ?(timespec: string = "auto") (self: t) : string =
-          let s = format_time ~timespec self.hour self.minute self.second self.microsecond in
+        let isoformat (fmt: Format.formatter) ?(timespec: string = "auto") (self: t) : unit =
+          let () = format_time ~timespec fmt self.hour self.minute self.second self.microsecond in
           let tz = tzstr self in
           if Str.bool tz then
-            s ^ tz
-          else
-            s
+            Format.pp_print_string fmt tz
 
-        let to_string (self: t) : string = isoformat self
+        let pp (fmt: Format.formatter) (self: t) : unit = isoformat fmt self
+        let to_string (self: t) : string = Format.asprintf "%a" pp self
+
+        let isoformat ?(timespec: string = "auto") (self: t) : string =
+          Format.asprintf "%a" (isoformat ~timespec) self
 
         let tzname ({tzinfo; _}: t) : string option =
           match tzinfo with
@@ -1254,14 +1255,22 @@ module TimeDatetimeTZ =
           let weekday = let w = self |> date |> Date.toordinal in if w <> 0 then w else 7 in
           Format.asprintf "%s %s %2d %02d:%02d:%02d %04d" _DAYNAMES.(weekday) _MONTHNAMES.(self.month) self.day self.hour self.minute self.second self.year
 
-        let isoformat ?(sep: char = 'T') ?(timespec: string = "auto") (self: t) : string =
-          let s = Format.asprintf "%04d-%02d-%02d%c%s" self.year self.month self.day sep (format_time ~timespec self.hour self.minute self.second self.microsecond) in
+        let isoformat (fmt: Format.formatter) ?(sep: char = 'T') ?(timespec: string = "auto") (self: t) : unit =
+          let () = Format.fprintf fmt "%04d-%02d-%02d%c" self.year self.month self.day sep in
+          let () = format_time fmt ~timespec self.hour self.minute self.second self.microsecond in
           let off = utcoffset self in
           let tz = format_offset off in
           if Str.bool tz then
-            s ^ tz
-          else
-            s
+            Format.pp_print_string fmt tz
+
+        let pp (fmt: Format.formatter) (self: t) : unit =
+          isoformat fmt ~sep:' ' self
+
+        let to_string (self: t) : string =
+          Format.asprintf "%a" pp self
+
+        let isoformat ?(sep: char = 'T') ?(timespec: string = "auto") (self: t) : string =
+          Format.asprintf "%a" (isoformat ~sep ~timespec) self
 
         let repr (self: t) : string =
           let l = [self.year; self.month; self.day; self.hour; self.minute; self.second; self.microsecond] in
@@ -1288,9 +1297,6 @@ module TimeDatetimeTZ =
               Format.asprintf "%s, fold=)" (Str.slice ~stop:~-1 s)
             else
               s
-
-        let to_string (self: t) : string =
-          isoformat ~sep:' ' self
 
         let tzname (self: t) : string option =
           match self.tzinfo with
@@ -1400,6 +1406,9 @@ module Timezone =
       match self.name with
       | None -> name_from_offset self.offset
       | Some name -> name
+
+    let pp (fmt: Format.formatter) (self: t) : unit =
+      Format.pp_print_string fmt (tzname self None)
 
     let to_string (self: t) : string =
       tzname self None

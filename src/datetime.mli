@@ -55,6 +55,7 @@ module Timedelta :
     val bool: t -> bool
 
     val repr: t -> string
+    val pp: Format.formatter -> t -> unit
     val to_string: t -> string
   end)
 
@@ -120,6 +121,7 @@ module Timezone:
     val eq: t -> t -> bool
     val hash: t -> int
     val repr: t -> string
+    val pp: Format.formatter -> t -> unit
     val to_string: t -> string
     val to_tzinfo: t -> tzinfo
     val make_tzinfo: ?name:string -> Timedelta.t -> tzinfo
@@ -153,6 +155,7 @@ module Time:
     val hash: t -> int
     val repr: t -> string
     val isoformat: ?timespec:string -> t -> string
+    val pp: Format.formatter -> t -> unit
     val to_string: t -> string
 
     val tzname: t -> string option
@@ -226,6 +229,7 @@ module Time:
 
     val isoformat: ?sep:char -> ?timespec:string -> t -> string
     val repr: t -> string
+    val pp: Format.formatter -> t -> unit
     val to_string: t -> string
     val tzname: t -> string option
 
