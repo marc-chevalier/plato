@@ -75,6 +75,7 @@ module Date:
     val ctime: t -> string
     val isoformat: t -> string
     val str: t -> string
+    val pp: Format.formatter -> t -> unit
 
     val year: t -> int
     val month: t -> int

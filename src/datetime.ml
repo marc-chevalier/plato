@@ -491,9 +491,10 @@ module Date =
       let weekday = if weekday = 0 then 7 else weekday in
       Format.asprintf "%s %s %2d 00:00:00 %04d" _DAYNAMES.(weekday) _MONTHNAMES.(self.month) self.day self.year
 
-    let isoformat (self: t) : string =
-      Format.asprintf "%04d-%02d-%02d" self.year self.month self.day
+    let pp (fmt: Format.formatter) (self: t) : unit =
+      Format.fprintf fmt "%04d-%02d-%02d" self.year self.month self.day
 
+    let isoformat = Format.asprintf "%a" pp
     let str = isoformat
 
     let year ({year; _}: t) : int =
@@ -558,7 +559,7 @@ module Date =
       Timedelta.make ~days:(days1-days2) ()
 
     let sub_delta (self: t) (other: Timedelta.t) : t =
-      add self (Timedelta.make ~days:other.days ())
+      add self (Timedelta.make ~days:~-(other.days) ())
 
     let weekday (self: t) : int =
       (toordinal self + 6) mod 7
