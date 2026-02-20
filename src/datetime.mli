@@ -211,7 +211,6 @@ module Time:
     val add: t -> Timedelta.t -> t
     val make_timezone: ?name:string -> Timedelta.t -> tzinfo
     val utc_timezone: tzinfo
-    val parse_isoformat_time: string -> int * int * int * int * tzinfo option
     val fromisoformat: string -> t
     val dst: t -> Timedelta.t option
     val timetuple: t -> Time_.struct_time

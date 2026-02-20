@@ -4,13 +4,13 @@ let compare (a: nothing) (b: nothing) : int =
   match a, b with
   | _ -> .
 [@@warning "-32"]
-#else
+         #else
 type nothing
 let compare (a: nothing) (b: nothing) : int =
   match a, b with
   | _ -> assert false
 [@@warning "-32"]
-#endif
+                #endif
 
 module Time_ = Time
 
@@ -1118,53 +1118,94 @@ module TimeDatetimeTZ =
 
         let utc_timezone: tzinfo = make_timezone (Timedelta.make ())
 
-        let parse_isoformat_time (tstr: string) : int * int * int * int * tzinfo option =
+        let parse_isoformat_time (tstr: string) : int * int * int * int * tzinfo option * bool * bool * exn option =
           let len_str = Str.len tstr in
           if len_str < 2 then
             raise (Exn.ValueError "Isoformat time too short");
           let tz_pos =
             let p = 1 + Str.find "-" tstr in
-            if p <> 0 then
-              p
-            else
-              1 + Str.find "+" tstr
+            if p <> 0 then p else
+              let p = 1 + Str.find "+" tstr in
+              if p <> 0 then p else
+                1 + Str.find "Z" tstr
           in
           let timestr = if tz_pos > 0 then Str.slice ~stop:(tz_pos - 1) tstr else tstr in
           let hh, mm, ss, ff = parse_hh_mm_ss_ff timestr in
-          let tzi =
-            if tz_pos > 0 then
+          let hh, became_next_day, error_from_components =
+            if hh = 24 then
+              if mm = 0 && ss = 0 && ff = 0 then
+                0, true, false
+              else
+                hh, false, true
+            else
+              hh, false, false
+          in
+          let tzi, error_from_tz =
+            if tz_pos = len_str && Char.equal (Stdlib.String.get tstr (Stdlib.String.length tstr - 1)) 'Z' then
+              Some utc_timezone, None
+            else if tz_pos > 0 then
               let tzstr = Str.slice ~start:tz_pos tstr in
-              if let l = Str.len tzstr in l <> 5 && l <> 8 && l <> 15 then
+              if let l = Str.len tzstr in l = 0 || l = 1 || l = 3 then
                 raise (Exn.ValueError "Malformed time zone string");
               let hours, minutes, seconds, microseconds = parse_hh_mm_ss_ff tzstr in
               if hours = 0 && minutes = 0 && seconds = 0 && microseconds = 0 then
-                Some utc_timezone
+                Some utc_timezone, None
               else
                 let tzsign = if Str.at tstr (tz_pos - 1) = "-" then ~-1 else 1 in
-                let td = Timedelta.make ~hours ~minutes ~seconds ~microseconds () in
-                Some (make_timezone (Timedelta.mul td tzsign))
+                match
+                  check_time_fields hours minutes seconds microseconds 0
+                with
+                | exception (Exn.ValueError _ as e) -> None, Some e
+                | () ->
+                  let td = Timedelta.make ~hours ~minutes ~seconds ~microseconds () in
+                  Some (make_timezone (Timedelta.mul td tzsign)), None
             else
-              None
+              None, None
           in
-          hh, mm, ss, ff, tzi
+          hh, mm, ss, ff, tzi, became_next_day, error_from_components, error_from_tz
 
         let fromisoformat (date_string: string) : t =
           let dstr = Str.slice ~start:0 ~stop:10 date_string in
           let tstr = Str.slice ~start:11 date_string in
-          let y, m, d =
+          let year, month, day =
             match parse_isoformat_date dstr with
             | date_components -> date_components
             | exception Exn.ValueError _ -> raise (Exn.ValueError ("Invalid isoformat string: "^date_string))
           in
-          let hour, minute, second, microsecond, tzinfo =
+          let year, month, day, hour, minute, second, microsecond, tzinfo =
             if Str.bool tstr then
               match parse_isoformat_time tstr with
-              | time_components -> time_components
               | exception Exn.ValueError _ -> raise (Exn.ValueError ("Invalid isoformat string: "^date_string))
+              | hour, minute, second, microsecond, tzinfo, became_next_day, error_from_components, error_from_tz ->
+                match error_from_tz with
+                | Some e -> raise e
+                | None -> if error_from_components then
+                    raise (Exn.ValueError "minute, second, and microsecond must be 0 when hour is 24")
+                  else
+                    let year, month, day =
+                      if became_next_day then
+                        let days_in_month = days_in_month year month in
+                        if month <= 12 && day <= days_in_month then
+                          let day = day + 1 in
+                          if day > days_in_month then
+                            let day = 1 in
+                            let month = month + 1 in
+                            if month > 12 then
+                              year + 1, 1, day
+                            else
+                              year, month, day
+                          else
+                            year, month, day
+                        else
+                          year, month, day
+                      else
+                        year, month, day
+                    in
+                    year, month, day, hour, minute, second, microsecond, tzinfo
             else
-              0, 0, 0, 0, None
+              year, month, day, 0, 0, 0, 0, None
           in
-          make y m d ~hour ~minute ~second ~microsecond ?tzinfo ()
+          make year month day ~hour ~minute ~second ~microsecond ?tzinfo ()
 
         let dst (self: t) : Timedelta.t option =
           match self.tzinfo with

@@ -24,7 +24,7 @@ let test_make_fail : test =
     in
     "" >:: case
   in
-  "test_make" >::: List.map make_test test_cases
+  "make_fail" >::: List.map make_test test_cases
 
 let test_make_success : test =
   let test_cases = [
@@ -44,7 +44,7 @@ let test_make_success : test =
     in
     "" >:: case
   in
-  "test_make" >::: List.map make_test test_cases
+  "make_success" >::: List.map make_test test_cases
 
 let test_isoformat : test =
   let test_cases = [
@@ -69,26 +69,27 @@ let test_isoformat : test =
     in
     "" >:: case
   in
-  "test_make" >::: List.map make_test test_cases
+  "isoformat" >::: List.map make_test test_cases
 
 let test_fromisoformat : test = 
   let test_cases = [
-    "2025-04-08 13:11:46", 2025, 4, 8, 13, 11, 46, 0;
-    "2025-04-08T13:11:46", 2025, 4, 8, 13, 11, 46, 0;
-    "2025-04-08U13:11:46", 2025, 4, 8, 13, 11, 46, 0;
+    "2025-04-08 13:11:46", 2025, 4, 8, 13, 11, 46, 0, None;
+    "2025-04-08T13:11:46", 2025, 4, 8, 13, 11, 46, 0, None;
+    "2025-04-08U13:11:46", 2025, 4, 8, 13, 11, 46, 0, None;
+    "2025-04-08U13:11:46Z", 2025, 4, 8, 13, 11, 46, 0, Some utc;
   ]
   in
-  let make_test (string, year, month, day, hour, minute, second, microsecond: string * int * int * int * int * int * int * int) : test =
+  let make_test (string, year, month, day, hour, minute, second, microsecond, tzinfo: string * int * int * int * int * int * int * int * tzinfo option) : test =
     let case _ : unit =
       assert_equal
         (Datetime.fromisoformat string)
-        (Datetime.make year month day ~hour ~minute ~second ~microsecond ())
+        (Datetime.make year month day ~hour ~minute ~second ~microsecond ?tzinfo ())
         ~cmp:(fun lhs rhs -> Datetime.compare lhs rhs = 0)
         ~printer:(fun x -> Datetime.isoformat x)
     in
-    "" >:: case
+    string >:: case
   in
-  "test_make" >::: List.map make_test test_cases
+  "fromisoformat" >::: List.map make_test test_cases
 
 let test : test =
   "posix_pure_path" >::: [
