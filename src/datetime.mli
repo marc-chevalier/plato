@@ -151,7 +151,7 @@ module Time:
     val ge: t -> t -> bool
     val gt: t -> t -> bool
     val replace: ?hour:int -> ?minute:int -> ?second:int ->
-      ?microsecond:int -> ?tzinfo:bool -> ?fold:int -> t -> t
+      ?microsecond:int -> ?tzinfo:tzinfo option -> ?fold:int -> t -> t
 
     val hash: t -> int
     val repr: t -> string
@@ -191,7 +191,7 @@ module Time:
 
     val replace: ?year:int -> ?month:int -> ?day:int ->
       ?hour:int -> ?minute:int -> ?second:int ->
-      ?microsecond:int -> ?tzinfo:tzinfo -> ?fold:int ->
+      ?microsecond:int -> ?tzinfo:tzinfo option -> ?fold:int ->
       t -> t
 
     val cmp: ?allow_mixed:bool -> t -> t -> int

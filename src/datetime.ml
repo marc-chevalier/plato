@@ -725,12 +725,12 @@ module TimeDatetimeTZ =
           compare self other > 0
 
         let replace ?(hour: int option) ?(minute: int option) ?(second: int option)
-            ?(microsecond: int option) ?(tzinfo: bool = true) ?(fold: int option) (self: t) : t =
+            ?(microsecond: int option) ?(tzinfo: tzinfo option option) ?(fold: int option) (self: t) : t =
           let hour = Stdcompat.Option.value ~default:self.hour hour in
           let minute = Stdcompat.Option.value ~default:self.minute minute in
           let second = Stdcompat.Option.value ~default:self.second second in
           let microsecond = Stdcompat.Option.value ~default:self.microsecond microsecond in
-          let tzinfo = if tzinfo then self.tzinfo else None in
+          let tzinfo = match tzinfo with | None -> self.tzinfo | Some tzinfo -> tzinfo in
           let fold = Stdcompat.Option.value ~default:self.fold fold in
           make ~hour ~minute ~second ~microsecond ?tzinfo ~fold ()
 
@@ -893,7 +893,7 @@ module TimeDatetimeTZ =
 
         let replace ?(year: int option) ?(month: int option) ?(day: int option)
             ?(hour: int option) ?(minute: int option) ?(second: int option)
-            ?(microsecond: int option) ?(tzinfo: tzinfo option) ?(fold: int option)
+            ?(microsecond: int option) ?(tzinfo: tzinfo option option) ?(fold: int option)
             (self: t) : t =
           let module Option = Stdcompat.Option in
           let year = Option.value year ~default:self.year in
@@ -905,7 +905,7 @@ module TimeDatetimeTZ =
           let microsecond = Option.value microsecond ~default:self.microsecond in
           let tzinfo =
             match tzinfo with
-            | Some tzinfo -> Some tzinfo
+            | Some tzinfo -> tzinfo
             | None -> self.tzinfo
           in
           let fold = Option.value fold ~default:self.fold in
