@@ -62,7 +62,12 @@ let () = assert (di400y == 4 * di100y + 1)
 let () = assert (di100y == 25 * di4y - 1)
 
 let divmod (a: int) (b: int) : int * int =
-  a / b, a mod b
+  let q = a / b in
+  let r = a mod b in
+  if (b >= 0) = (r >= 0) then
+  q, r
+  else
+  q - 1, r + b
 
 let ord2ymd (n: int) : int * int * int =
   let n = n - 1 in
@@ -146,20 +151,22 @@ let parse_isoformat_date (dtstr: string) : int * int * int =
 let parse_hh_mm_ss_ff (tstr: string) : int * int * int * int =
   let len_str : int = Str.len tstr in
   let time_comps : int array = [| 0; 0; 0; 0 |] in
-  let rec f (pos: int) (comp: int) : int =
+  let rec f (has_sep: bool) (pos: int) (comp: int) : int =
     if len_str - pos < 2 then
       raise (Exn.ValueError "Incomplete time component");
     let () = time_comps.(comp) <- Str.slice ~start:pos ~stop:(pos + 2) tstr |> int_of_string in
     let pos = pos + 2 in
     let next_char = Str.slice ~start:pos ~stop:(pos + 1) tstr in
+    let has_sep = if comp = 0 then next_char = ":" else has_sep in
     if Str.bool next_char |> not || comp >= 2 then
       pos
-    else if next_char <> ":" then
+    else if has_sep && next_char <> ":" then
       raise (Exn.ValueError "Invalid time separator: ^ next_char")
     else
-      f (pos + 1) (comp + 1)
+      let pos = if has_sep then pos + 1 else pos in
+      f has_sep pos (comp + 1)
   in
-  let pos = f 0 0 in
+  let pos = f false 0 0 in
   let () =
     if pos < len_str then
       if Str.at tstr pos <> "." then

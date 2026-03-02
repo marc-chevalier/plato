@@ -77,13 +77,17 @@ let test_fromisoformat : test =
     "2025-04-08T13:11:46", 2025, 4, 8, 13, 11, 46, 0, None;
     "2025-04-08U13:11:46", 2025, 4, 8, 13, 11, 46, 0, None;
     "2025-04-08U13:11:46Z", 2025, 4, 8, 13, 11, 46, 0, Some utc;
+    "2026-02-06T15:15:40.295+0000", 2026, 2, 6, 15, 15, 40, 295000, Some utc;
+    "2026-02-06T15:15:40.295+00:00", 2026, 2, 6, 15, 15, 40, 295000, Some utc;
+    "2026-02-06T15:15:40.295+04:00", 2026, 2, 6, 15, 15, 40, 295000, Some (Timezone.make_tzinfo (Timedelta.make ~hours:4 ()));
+    "2026-02-06T15:15:40.295-04:00", 2026, 2, 6, 15, 15, 40, 295000, Some (Timezone.make_tzinfo (Timedelta.make ~hours:~-4 ()));
   ]
   in
   let make_test (string, year, month, day, hour, minute, second, microsecond, tzinfo: string * int * int * int * int * int * int * int * tzinfo option) : test =
     let case _ : unit =
       assert_equal
-        (Datetime.fromisoformat string)
         (Datetime.make year month day ~hour ~minute ~second ~microsecond ?tzinfo ())
+        (Datetime.fromisoformat string)
         ~cmp:(fun lhs rhs -> Datetime.compare lhs rhs = 0)
         ~printer:(fun x -> Datetime.isoformat x)
     in
