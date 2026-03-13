@@ -222,25 +222,24 @@ module Timedelta =
       mutable hashcode: int;
     }
 
-
     let make ?(days: int = 0) ?(seconds: int = 0) ?(microseconds: int = 0)
         ?(milliseconds: int = 0) ?(minutes: int = 0) ?(hours: int = 0)
         ?(weeks: int = 0) ((): unit) : t =
       let s = 0 in
       let days = days + weeks * 7 in
-      let seconds = seconds + minutes*60 + hours*3600 in 
-      let microseconds = microseconds + milliseconds*1000 in
+      let seconds = seconds + minutes*60 + hours*3_600 in
+      let microseconds = microseconds + milliseconds*1_000 in
       let d = days in
-      let days, seconds = divmod seconds (24*3600) in
+      let days, seconds = divmod seconds (24*3_600) in
       let d = d + days in
       let s = s + seconds in
-      let seconds, microseconds = divmod microseconds 1000000 in
-      let days, seconds = divmod seconds (24*3600) in
+      let seconds, microseconds = divmod microseconds 1_000_000 in
+      let days, seconds = divmod seconds (24*3_600) in
       let d = d + days in
       let s = s + seconds in
-      let seconds, us = divmod microseconds 1000000 in
+      let seconds, us = divmod microseconds 1_000_000 in
       let s = s + seconds in
-      let days, s = divmod s (24*3600) in
+      let days, s = divmod s (24*3_600) in
       let d = d + days in
       {
         days = d;

@@ -81,6 +81,7 @@ let test_fromisoformat : test =
     "2026-02-06T15:15:40.295+00:00", 2026, 2, 6, 15, 15, 40, 295000, Some utc;
     "2026-02-06T15:15:40.295+04:00", 2026, 2, 6, 15, 15, 40, 295000, Some (Timezone.make_tzinfo (Timedelta.make ~hours:4 ()));
     "2026-02-06T15:15:40.295-04:00", 2026, 2, 6, 15, 15, 40, 295000, Some (Timezone.make_tzinfo (Timedelta.make ~hours:~-4 ()));
+    "2026-03-13T13:29:17.576835Z", 2026, 3, 13, 13, 29, 17, 576835, Some utc;
   ]
   in
   let make_test (string, year, month, day, hour, minute, second, microsecond, tzinfo: string * int * int * int * int * int * int * int * tzinfo option) : test =
