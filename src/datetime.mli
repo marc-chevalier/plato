@@ -169,7 +169,7 @@ module Time:
 
   end)
 
-  module Datetime:
+module Datetime:
   (sig
     type t = datetime
 
