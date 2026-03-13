@@ -6,9 +6,9 @@ val maxyear : int
 module Timedelta :
   (sig
     type t
-    val make: ?days:int -> ?seconds:int -> ?microseconds:int ->
-      ?milliseconds:int -> ?minutes:int -> ?hours:int ->
-      ?weeks:int -> unit -> t
+    val make: ?weeks:int -> ?days:int -> ?hours:int
+      -> ?minutes:int -> ?seconds:int -> ?milliseconds:int -> ?microseconds:int
+      -> ?nanoseconds:int -> unit -> t
 
     val min: t
     val max: t
@@ -18,8 +18,8 @@ module Timedelta :
 
     val days: t -> int
     val seconds: t -> int
-    val microseconds: t -> int
-    val to_microseconds: t -> int
+    val nanoseconds: t -> int
+    val to_nanoseconds: t -> int
 
     val add: t -> t -> t
     val sub: t -> t -> t
@@ -134,11 +134,11 @@ module Time:
   (sig
     type t
 
-    val make: ?hour:int -> ?minute:int -> ?second:int -> ?microsecond:int -> ?tzinfo:tzinfo -> ?fold:int -> unit -> t
+    val make: ?hour:int -> ?minute:int -> ?second:int -> ?nanosecond:int -> ?tzinfo:tzinfo -> ?fold:int -> unit -> t
     val hour: t -> int
     val minute: t -> int
     val second: t -> int
-    val microsecond: t -> int
+    val nanosecond: t -> int
     val tzinfo: t -> tzinfo option
     val fold: t -> int
 
@@ -151,7 +151,7 @@ module Time:
     val ge: t -> t -> bool
     val gt: t -> t -> bool
     val replace: ?hour:int -> ?minute:int -> ?second:int ->
-      ?microsecond:int -> ?tzinfo:tzinfo option -> ?fold:int -> t -> t
+      ?nanosecond:int -> ?tzinfo:tzinfo option -> ?fold:int -> t -> t
 
     val hash: t -> int
     val repr: t -> string
@@ -175,12 +175,12 @@ module Datetime:
 
     val make: int -> int -> int ->
       ?hour:int -> ?minute:int -> ?second:int ->
-      ?microsecond:int -> ?tzinfo:tzinfo -> ?fold:int -> unit -> t
+      ?nanosecond:int -> ?tzinfo:tzinfo -> ?fold:int -> unit -> t
 
     val hour: t -> int
     val minute: t -> int
     val second: t -> int
-    val microsecond: t -> int
+    val nanosecond: t -> int
     val tzinfo: t -> tzinfo option
     val fold: t -> int
 
@@ -191,7 +191,7 @@ module Datetime:
 
     val replace: ?year:int -> ?month:int -> ?day:int ->
       ?hour:int -> ?minute:int -> ?second:int ->
-      ?microsecond:int -> ?tzinfo:tzinfo option -> ?fold:int ->
+      ?nanosecond:int -> ?tzinfo:tzinfo option -> ?fold:int ->
       t -> t
 
     val cmp: ?allow_mixed:bool -> t -> t -> int

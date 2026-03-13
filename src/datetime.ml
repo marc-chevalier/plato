@@ -65,9 +65,9 @@ let divmod (a: int) (b: int) : int * int =
   let q = a / b in
   let r = a mod b in
   if (b >= 0) = (r >= 0) then
-  q, r
+    q, r
   else
-  q - 1, r + b
+    q - 1, r + b
 
 let ord2ymd (n: int) : int * int * int =
   let n = n - 1 in
@@ -116,14 +116,16 @@ let build_struct_time (y: int) (m: int) (d: int) (hh: int) (mm: int) (ss: int) (
     tm_isdst = dstflag;
   }
 
-let format_time (fmt: Format.formatter) ?(timespec: string = "auto") (hh: int) (mm: int) (ss: int) (us: int) : unit =
-  let timespec, us =
+let format_time (fmt: Format.formatter) ?(timespec: string = "auto") (hh: int) (mm: int) (ss: int) (ns: int) : unit =
+  let timespec, ns =
     if timespec = "auto" then
-      begin (if us = 0 then "seconds" else "microseconds"), us end
+      begin (if ns = 0 then "seconds" else "nanoseconds"), ns end
+    else if timespec = "microseconds" then
+      timespec, ns / 1_000
     else if timespec = "milliseconds" then
-      timespec, us / 1000
+      timespec, ns / 1_000_000
     else
-      timespec, us
+      timespec, ns
   in
   if timespec = "hours" then
     Format.fprintf fmt "%02d" hh
@@ -132,9 +134,11 @@ let format_time (fmt: Format.formatter) ?(timespec: string = "auto") (hh: int) (
   else if timespec = "seconds" then
     Format.fprintf fmt "%02d:%02d:%02d" hh mm ss
   else if timespec = "milliseconds" then
-    Format.fprintf fmt "%02d:%02d:%02d:%03d" hh mm ss us
+    Format.fprintf fmt "%02d:%02d:%02d:%03d" hh mm ss ns
   else if timespec = "microseconds" then
-    Format.fprintf fmt "%02d:%02d:%02d:%06d" hh mm ss us
+    Format.fprintf fmt "%02d:%02d:%02d:%06d" hh mm ss ns
+  else if timespec = "nanoseconds" then
+    Format.fprintf fmt "%02d:%02d:%02d:%09d" hh mm ss ns
   else
     raise (Exn.ValueError "Unknown timespec value")
 
@@ -170,15 +174,20 @@ let parse_hh_mm_ss_ff (tstr: string) : int * int * int * int =
   let () =
     if pos < len_str then
       if Str.at tstr pos <> "." then
-        raise (Exn.ValueError "Invalid microsecond component")
+        raise (Exn.ValueError "Invalid nanosecond component")
       else
         let pos = pos + 1 in
         let len_remainder = len_str - pos in
-        if len_remainder <> 3 && len_remainder <> 6 then
-          raise (Exn.ValueError "Invalid microsecond component");
+        if len_remainder = 0 || len_remainder > 9 then
+          raise (Exn.ValueError "Invalid nanosecond component");
         let () = time_comps.(3) <- Str.slice ~start:pos tstr |> int_of_string in
-        if len_remainder = 3 then
-          time_comps.(3) <- time_comps.(3) * 1000
+        let rec pow (base: int) (exp: int) : int =
+          if exp = 0 then 1
+          else if exp = 1 then base
+          else if exp mod 2 = 0 then pow (base * base) (exp / 2)
+          else base * pow (base * base) (exp / 2)
+        in
+          time_comps.(3) <- time_comps.(3) * pow 10 (9 - len_remainder)
   in
   time_comps.(0), time_comps.(1), time_comps.(2), time_comps.(3)
 
@@ -191,15 +200,15 @@ let check_date_fields (year: int) (month: int) (day: int) : unit =
   if not (1 <= day && day <= dim) then
     raise (Exn.ValueError (Format.asprintf "day must be in 1..%d" dim))
 
-let check_time_fields (hour: int) (minute: int) (second: int) (microsecond: int) (fold: int): unit =
+let check_time_fields (hour: int) (minute: int) (second: int) (nanosecond: int) (fold: int): unit =
   if not (0 <= hour && hour <= 23) then
     raise (Exn.ValueError "hour must be in 0..23");
   if not (0 <= minute && minute <= 59) then 
     raise (Exn.ValueError "minute must be in 0..59");
   if not (0 <= second && second <= 59) then
     raise (Exn.ValueError "second must be in 0..59");
-  if not (0 <= microsecond && microsecond <= 999999) then
-    raise (Exn.ValueError "microsecond must be in 0..999999");
+  if not (0 <= nanosecond && nanosecond <= 999_999_999) then
+    raise (Exn.ValueError "nanosecond must be in 0..999_999_999");
   if fold <> 0 && fold <> 1 then
     raise (Exn.ValueError "fold must be either 0 or 1")
 
@@ -218,33 +227,35 @@ module Timedelta =
     type t = {
       days: int;
       seconds: int;
-      microseconds: int;
+      nanoseconds: int;
       mutable hashcode: int;
     }
 
-    let make ?(days: int = 0) ?(seconds: int = 0) ?(microseconds: int = 0)
-        ?(milliseconds: int = 0) ?(minutes: int = 0) ?(hours: int = 0)
-        ?(weeks: int = 0) ((): unit) : t =
+    let make ?(weeks: int = 0) ?(days: int = 0) ?(hours: int = 0)
+        ?(minutes: int = 0) ?(seconds: int = 0) ?(milliseconds: int = 0)
+        ?(microseconds: int = 0) ?(nanoseconds: int = 0)
+        ((): unit) : t =
       let s = 0 in
       let days = days + weeks * 7 in
       let seconds = seconds + minutes*60 + hours*3_600 in
       let microseconds = microseconds + milliseconds*1_000 in
+      let nanoseconds = nanoseconds + microseconds*1_000 in
       let d = days in
       let days, seconds = divmod seconds (24*3_600) in
       let d = d + days in
       let s = s + seconds in
-      let seconds, microseconds = divmod microseconds 1_000_000 in
+      let seconds, nanoseconds = divmod nanoseconds 1_000_000_000 in
       let days, seconds = divmod seconds (24*3_600) in
       let d = d + days in
       let s = s + seconds in
-      let seconds, us = divmod microseconds 1_000_000 in
+      let seconds, ns = divmod nanoseconds 1_000_000_000 in
       let s = s + seconds in
       let days, s = divmod s (24*3_600) in
       let d = d + days in
       {
         days = d;
         seconds = s;
-        microseconds = us;
+        nanoseconds = ns;
         hashcode = ~-1;
       }
 
@@ -254,8 +265,8 @@ module Timedelta =
         args := (Format.asprintf "days=%d"  self.days)::!args;
       if self.seconds <> 0 then
         args := (Format.asprintf "seconds=%d"  self.seconds)::!args;
-      if self.microseconds <> 0 then
-        args := (Format.asprintf "microseconds=%d"  self.microseconds)::!args;
+      if self.nanoseconds <> 0 then
+        args := (Format.asprintf "nanoseconds=%d"  self.nanoseconds)::!args;
       if !args = [] then
         args := ["0"];
       Format.asprintf "%s.%s(%s)" __MODULE__ "datetime" (Stdcompat.String.concat "" (Stdcompat.List.rev !args))
@@ -272,8 +283,8 @@ module Timedelta =
       in
       let () = Format.fprintf fmt "%d:%02d:%02d" hh mm ss in
       let () =
-        if self.microseconds <> 0 then
-          Format.fprintf fmt "%06d" self.microseconds
+        if self.nanoseconds <> 0 then
+          Format.fprintf fmt "%09d" self.nanoseconds
       in
       ()
 
@@ -281,7 +292,7 @@ module Timedelta =
       Format.asprintf "%a" pp self
 
     let total_seconds (self: t) : float =
-      float_of_int ((self.days * 86400 + self.seconds) * 1_000_000 + self.microseconds) /. 1e6
+      float_of_int ((self.days * 86_400 + self.seconds) * 1_000_000_000 + self.nanoseconds) /. 1e9
 
     let days ({days; _}: t) : int =
       days
@@ -289,26 +300,26 @@ module Timedelta =
     let seconds ({seconds; _}: t) : int =
       seconds
 
-    let microseconds ({microseconds; _}: t) : int =
-      microseconds
+    let nanoseconds ({nanoseconds; _}: t) : int =
+      nanoseconds
 
     let add (self: t) (other: t) : t =
       let days = self.days + other.days in
       let seconds = self.seconds + other.seconds in
-      let microseconds = self.microseconds + other.microseconds in
-      make ~days ~seconds ~microseconds ()
+      let nanoseconds = self.nanoseconds + other.nanoseconds in
+      make ~days ~seconds ~nanoseconds ()
 
     let sub (self: t) (other: t) : t =
       let days = self.days - other.days in
       let seconds = self.seconds - other.seconds in
-      let microseconds = self.microseconds - other.microseconds in
-      make ~days ~seconds ~microseconds ()
+      let nanoseconds = self.nanoseconds - other.nanoseconds in
+      make ~days ~seconds ~nanoseconds ()
 
     let neg (self: t) : t =
       let days = - self.days in
       let seconds = - self.seconds in
-      let microseconds = - self.microseconds in
-      make ~days ~seconds ~microseconds ()
+      let nanoseconds = - self.nanoseconds in
+      make ~days ~seconds ~nanoseconds ()
 
     let abs (self: t) : t =
       if self.days < 0 then
@@ -319,31 +330,31 @@ module Timedelta =
     let mul (self: t) (other: int) : t =
       let days = self.days  * other in
       let seconds = self.seconds  * other in
-      let microseconds = self.microseconds  * other in
-      make ~days ~seconds ~microseconds ()
+      let nanoseconds = self.nanoseconds  * other in
+      make ~days ~seconds ~nanoseconds ()
 
-    let to_microseconds (self: t) : int =
-      ((self.days * (24*3600) + self.seconds) * 1000000 + self.microseconds)
+    let to_nanoseconds (self: t) : int =
+      ((self.days * (24*3_600) + self.seconds) * 1_000_000_000 + self.nanoseconds)
 
     let floordiv_t (self: t) (other: t) : int =
-      to_microseconds self / to_microseconds other
+      to_nanoseconds self / to_nanoseconds other
 
     let floordiv_int (self: t) (other: int) : t =
-      make ~microseconds:(to_microseconds self / other) ()
+      make ~nanoseconds:(to_nanoseconds self / other) ()
 
     let truediv_t (self: t) (other: t) : float =
-      (to_microseconds self |> float_of_int) /. (to_microseconds other |> float_of_int)
+      (to_nanoseconds self |> float_of_int) /. (to_nanoseconds other |> float_of_int)
 
     let truediv_int (self: t) (other: int) : t =
-      make ~microseconds:(divide_and_round (to_microseconds self) other) ()
+      make ~nanoseconds:(divide_and_round (to_nanoseconds self) other) ()
 
     let modulo (self: t) (other: t) : t =
-      let r = to_microseconds self mod to_microseconds other in
-      make ~microseconds:r ()
+      let r = to_nanoseconds self mod to_nanoseconds other in
+      make ~nanoseconds:r ()
 
     let divmod (self: t) (other: t) : int * t =
-      let q, r = divmod (to_microseconds self) (to_microseconds other) in
-      q, make ~microseconds:r ()
+      let q, r = divmod (to_nanoseconds self) (to_nanoseconds other) in
+      q, make ~nanoseconds:r ()
 
     let compare (self: t) (other: t) : int =
       let c = Stdcompat.Int.compare self.days other.days in
@@ -354,7 +365,7 @@ module Timedelta =
         if c <> 0 then
           c
         else
-          Stdcompat.Int.compare self.microseconds other.microseconds
+          Stdcompat.Int.compare self.nanoseconds other.nanoseconds
 
     let eq (self: t) (other: t) : bool =
       compare self other = 0
@@ -386,15 +397,15 @@ module Timedelta =
 
     let hash (self: t) : int =
       if self.hashcode = ~- 1 then
-        self.hashcode <- Stdcompat.Hashtbl.hash (self.days, self.seconds, self.microseconds);
+        self.hashcode <- Stdcompat.Hashtbl.hash (self.days, self.seconds, self.nanoseconds);
       self.hashcode
 
     let bool (self: t) : bool =
-      self.days <> 0 || self.seconds <> 0 || self.microseconds <> 0
+      self.days <> 0 || self.seconds <> 0 || self.nanoseconds <> 0
 
     let min : t = make ~days:~-999999999 ()
-    let max : t = make ~days:999999999 ~hours:23 ~minutes:59 ~seconds:59 ~microseconds:999999 ()
-    let resolution : t = make ~microseconds:1 ()
+    let max : t = make ~days:999999999 ~hours:23 ~minutes:59 ~seconds:59 ~nanoseconds:999_999_999 ()
+    let resolution : t = make ~nanoseconds:1 ()
 
   end)
 
@@ -411,11 +422,11 @@ let format_offset (off: Timedelta.t option) : string =
     let hh, mm = Timedelta.(divmod off (make ~hours:1 ())) in
     let mm, ss = Timedelta.(divmod mm (make ~minutes:1 ())) in
     let s = Format.asprintf "%s%02d:%02d" sign hh mm in
-    if Timedelta.bool ss || Timedelta.microseconds ss <> 0 then
+    if Timedelta.bool ss || Timedelta.nanoseconds ss <> 0 then
       begin
         let s = Format.asprintf "%s:%02d" s ss.seconds in
-        if Timedelta.microseconds ss <> 0 then
-          Format.asprintf "%s%06d" s ss.microseconds
+        if Timedelta.nanoseconds ss <> 0 then
+          Format.asprintf "%s%09d" s ss.nanoseconds
         else
           s
       end
@@ -623,7 +634,7 @@ module TimeDatetimeTZ =
       hour: int;
       minute: int;
       second: int;
-      microsecond: int;
+      nanosecond: int;
       tzinfo: tzinfo option;
       mutable hashcode: int;
       fold: int;
@@ -639,7 +650,7 @@ module TimeDatetimeTZ =
       hour: int;
       minute: int;
       second: int;
-      microsecond: int;
+      nanosecond: int;
       tzinfo: tzinfo option;
       mutable hashcode: int;
       fold: int;
@@ -649,9 +660,9 @@ module TimeDatetimeTZ =
       (struct
         type t = time
 
-        let make ?(hour: int = 0) ?(minute: int = 0) ?(second: int = 0) ?(microsecond: int = 0) ?(tzinfo: tzinfo option) ?(fold: int = 0) ((): unit) : t =
-          check_time_fields hour minute second microsecond fold;
-          {hour; minute; second; microsecond; tzinfo; hashcode = ~-1; fold}
+        let make ?(hour: int = 0) ?(minute: int = 0) ?(second: int = 0) ?(nanosecond: int = 0) ?(tzinfo: tzinfo option) ?(fold: int = 0) ((): unit) : t =
+          check_time_fields hour minute second nanosecond fold;
+          {hour; minute; second; nanosecond; tzinfo; hashcode = ~-1; fold}
 
         let hour ({hour; _}: t) : int =
           hour
@@ -662,8 +673,8 @@ module TimeDatetimeTZ =
         let second ({second; _}: t) : int =
           second
 
-        let microsecond ({microsecond; _}: t) : int =
-          microsecond
+        let nanosecond ({nanosecond; _}: t) : int =
+          nanosecond
 
         let tzinfo ({tzinfo; _}: t) : tzinfo option =
           tzinfo
@@ -700,7 +711,7 @@ module TimeDatetimeTZ =
                 let c = Stdcompat.Int.compare self.second other.second in
                 if c <> 0 then c
                 else
-                  Stdcompat.Int.compare self.microsecond other.microsecond
+                  Stdcompat.Int.compare self.nanosecond other.nanosecond
           else
             match myoff, otoff with
             | _, None | None, _ -> if allow_mixed then 2 else raise (Exn.TypeError "cannot compare naive and aware times")
@@ -713,7 +724,7 @@ module TimeDatetimeTZ =
                 let c = Stdcompat.Int.compare self.second other.second in
                 if c <> 0 then c
                 else
-                  Stdcompat.Int.compare self.microsecond other.microsecond
+                  Stdcompat.Int.compare self.nanosecond other.nanosecond
 
         let eq (self: t) (other: t) : bool =
           compare self other = 0
@@ -731,14 +742,14 @@ module TimeDatetimeTZ =
           compare self other > 0
 
         let replace ?(hour: int option) ?(minute: int option) ?(second: int option)
-            ?(microsecond: int option) ?(tzinfo: tzinfo option option) ?(fold: int option) (self: t) : t =
+            ?(nanosecond: int option) ?(tzinfo: tzinfo option option) ?(fold: int option) (self: t) : t =
           let hour = Stdcompat.Option.value ~default:self.hour hour in
           let minute = Stdcompat.Option.value ~default:self.minute minute in
           let second = Stdcompat.Option.value ~default:self.second second in
-          let microsecond = Stdcompat.Option.value ~default:self.microsecond microsecond in
+          let nanosecond = Stdcompat.Option.value ~default:self.nanosecond nanosecond in
           let tzinfo = match tzinfo with | None -> self.tzinfo | Some tzinfo -> tzinfo in
           let fold = Stdcompat.Option.value ~default:self.fold fold in
-          make ~hour ~minute ~second ~microsecond ?tzinfo ~fold ()
+          make ~hour ~minute ~second ~nanosecond ?tzinfo ~fold ()
 
         let hash (self: t) : int =
           if self.hashcode = ~-1  then
@@ -751,7 +762,7 @@ module TimeDatetimeTZ =
               in
               let tzoff = utcoffset t in
               match tzoff with
-              | None -> self.hashcode <- Stdcompat.Hashtbl.hash (self.hour, self.minute, self.second, self.microsecond)
+              | None -> self.hashcode <- Stdcompat.Hashtbl.hash (self.hour, self.minute, self.second, self.nanosecond)
               | Some tzoff ->
                 let a = Timedelta.(sub (make ~hours:self.hour ~minutes:self.minute ()) tzoff) in
                 let b = Timedelta.(make ~hours:1 ()) in
@@ -760,16 +771,16 @@ module TimeDatetimeTZ =
                 assert (Timedelta.(modulo m (make ~minutes:1 ()) |> bool));
                 let m = Timedelta.(floordiv_t m (make ~minutes:1 ())) in
                 if 0 <= h && h < 24 then
-                  self.hashcode <- Stdcompat.Hashtbl.hash (make ~hour:h ~minute:m ~second:self.second ~microsecond:self.microsecond ())
+                  self.hashcode <- Stdcompat.Hashtbl.hash (make ~hour:h ~minute:m ~second:self.second ~nanosecond:self.nanosecond ())
                 else 
-                  self.hashcode <- Stdcompat.Hashtbl.hash (h, m, self.second, self.microsecond)
+                  self.hashcode <- Stdcompat.Hashtbl.hash (h, m, self.second, self.nanosecond)
             end;
           self.hashcode
 
         let repr (self: t) : string =
           let s =
-            if self.microsecond <> 0 then
-              Format.asprintf ", %d, %d" self.second self.microsecond
+            if self.nanosecond <> 0 then
+              Format.asprintf ", %d, %d" self.second self.nanosecond
             else if self.second <> 0 then
               Format.asprintf ", %d" self.second
             else
@@ -794,7 +805,7 @@ module TimeDatetimeTZ =
           format_offset off
 
         let isoformat (fmt: Format.formatter) ?(timespec: string = "auto") (self: t) : unit =
-          let () = format_time ~timespec fmt self.hour self.minute self.second self.microsecond in
+          let () = format_time ~timespec fmt self.hour self.minute self.second self.nanosecond in
           let tz = tzstr self in
           if Str.bool tz then
             Format.pp_print_string fmt tz
@@ -819,8 +830,8 @@ module TimeDatetimeTZ =
             offset
 
         let min = make ()
-        let max = make ~hour:23 ~minute:59 ~second:59 ~microsecond:999_999 ()
-        let resolution = Timedelta.make ~microseconds:1 ()
+        let max = make ~hour:23 ~minute:59 ~second:59 ~nanosecond:999_999_999 ()
+        let resolution = Timedelta.make ~nanoseconds:1 ()
 
       end)
 
@@ -831,9 +842,9 @@ module TimeDatetimeTZ =
 
         let make (year: int) (month: int) (day: int)
             ?(hour: int = 0) ?(minute: int = 0) ?(second: int = 0)
-            ?(microsecond: int = 0) ?(tzinfo: tzinfo option) ?(fold: int = 0) ((): unit) : t =
+            ?(nanosecond: int = 0) ?(tzinfo: tzinfo option) ?(fold: int = 0) ((): unit) : t =
           let () = check_date_fields year month day in
-          let () = check_time_fields hour minute second microsecond fold in
+          let () = check_time_fields hour minute second nanosecond fold in
           {
             year;
             month;
@@ -841,7 +852,7 @@ module TimeDatetimeTZ =
             hour;
             minute;
             second;
-            microsecond;
+            nanosecond;
             tzinfo;
             hashcode = ~-1;
             fold;
@@ -856,8 +867,8 @@ module TimeDatetimeTZ =
         let second ({second; _}: t) : int =
           second
 
-        let microsecond ({microsecond; _}: t) : int =
-          microsecond
+        let nanosecond ({nanosecond; _}: t) : int =
+          nanosecond
 
         let tzinfo ({tzinfo; _}: t) : tzinfo option =
           tzinfo
@@ -882,7 +893,7 @@ module TimeDatetimeTZ =
           let days2 = toordinal other in
           let secs1 = self.second + self.minute*60 + self.hour*3600 in
           let secs2 = other.second + other.minute*60 + other.hour*3600 in
-          let base = Timedelta.make ~days:(days1-days2) ~seconds:(secs1-secs2) ~microseconds:(self.microsecond -other.microsecond) () in
+          let base = Timedelta.make ~days:(days1-days2) ~seconds:(secs1-secs2) ~nanoseconds:(self.nanosecond - other.nanosecond) () in
           if self.tzinfo == other.tzinfo then
             base
           else
@@ -899,7 +910,7 @@ module TimeDatetimeTZ =
 
         let replace ?(year: int option) ?(month: int option) ?(day: int option)
             ?(hour: int option) ?(minute: int option) ?(second: int option)
-            ?(microsecond: int option) ?(tzinfo: tzinfo option option) ?(fold: int option)
+            ?(nanosecond: int option) ?(tzinfo: tzinfo option option) ?(fold: int option)
             (self: t) : t =
           let module Option = Stdcompat.Option in
           let year = Option.value year ~default:self.year in
@@ -908,14 +919,14 @@ module TimeDatetimeTZ =
           let hour = Option.value hour ~default:self.hour in
           let minute = Option.value minute ~default:self.minute in
           let second = Option.value second ~default:self.second in
-          let microsecond = Option.value microsecond ~default:self.microsecond in
+          let nanosecond = Option.value nanosecond ~default:self.nanosecond in
           let tzinfo =
             match tzinfo with
             | Some tzinfo -> tzinfo
             | None -> self.tzinfo
           in
           let fold = Option.value fold ~default:self.fold in
-          make year month day ~hour ~minute ~second ~microsecond ?tzinfo ~fold ()
+          make year month day ~hour ~minute ~second ~nanosecond ?tzinfo ~fold ()
 
         let cmp ?(allow_mixed: bool = false) (self: t) (other: t) : int =
           let mytz = self.tzinfo in
@@ -943,8 +954,8 @@ module TimeDatetimeTZ =
           | None -> 
             if base_compare then
               Stdcompat.compare
-                (self.year, self.month, self.day, self.hour, self.minute, self.second, self.microsecond)
-                (other.year, other.month, other.day, other.hour, other.minute, other.second, other.microsecond)
+                (self.year, self.month, self.day, self.hour, self.minute, self.second, self.nanosecond)
+                (other.year, other.month, other.day, other.hour, other.minute, other.second, other.nanosecond)
             else
               match myoff, otoff with
               | None, _ | _, None -> if allow_mixed then 2 else raise (Exn.TypeError "cannot compare naive and aware datetimes")
@@ -978,14 +989,14 @@ module TimeDatetimeTZ =
 
         let fromtimestamp_ (t: float) (utc: bool) (tz: tzinfo option) : t =
           let frac, t = Stdcompat.Float.modf t in
-          let us = frac *. 1e6 |> Stdcompat.Float.round |> int_of_float in
-          let t, us =
-            if us >= 1_000_000 then
-              t +. 1., us - 1_000_000
-            else if us < 0 then
-              t -. 1., us + 1_000_000
+          let ns = frac *. 1e9 |> Stdcompat.Float.round |> int_of_float in
+          let t, ns =
+            if ns >= 1_000_000_000 then
+              t +. 1., ns - 1_000_000_000
+            else if ns < 0 then
+              t -. 1., ns + 1_000_000_000
             else
-              t, us
+              t, ns
           in
           let converter = if utc then Time_.gmttime else Time_.localtime in
           let tm = converter t in
@@ -1001,7 +1012,7 @@ module TimeDatetimeTZ =
             tm.tm_isdst
           in
           let ss = min ss 59 in
-          let result = make y m d ~hour:hh ~minute:mm ~second:ss ~microsecond:us ?tzinfo:tz () in
+          let result = make y m d ~hour:hh ~minute:mm ~second:ss ~nanosecond:ns ?tzinfo:tz () in
           match tz with
           | None ->
             let max_fold_seconds = 24 * 3600 in
@@ -1012,7 +1023,7 @@ module TimeDatetimeTZ =
                 let tm = converter (t -. float_of_int max_fold_seconds) in
                 tm.tm_year, tm.tm_mon, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec
               in
-              let probe1 = make y m d ~hour:hh ~minute:mm ~second:ss ~microsecond:us ?tzinfo:tz () in
+              let probe1 = make y m d ~hour:hh ~minute:mm ~second:ss ~nanosecond:ns ?tzinfo:tz () in
               let trans = Timedelta.sub (sub result probe1) (Timedelta.make ~seconds:max_fold_seconds ()) in
               let result =
                 if Timedelta.days trans < 0 then
@@ -1020,7 +1031,7 @@ module TimeDatetimeTZ =
                     let tm = converter (t +. float_of_int (Timedelta.(floordiv_t trans (make ~seconds:1 ())))) in
                     tm.tm_year, tm.tm_mon, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec
                   in
-                  let probe2 = make y m d ~hour:hh ~minute:mm ~second:ss ~microsecond:us ?tzinfo:tz () in
+                  let probe2 = make y m d ~hour:hh ~minute:mm ~second:ss ~nanosecond:ns ?tzinfo:tz () in
                   if eq probe2 result then
                     {result with fold = 1}
                   else
@@ -1057,12 +1068,12 @@ module TimeDatetimeTZ =
             ()
 
         let add (self: t) (other: Timedelta.t) : t =
-          let delta = Timedelta.make ~days:(toordinal self) ~hours:self.hour ~minutes:self.minute ~seconds:self.second ~microseconds:self.microsecond () in
+          let delta = Timedelta.make ~days:(toordinal self) ~hours:self.hour ~minutes:self.minute ~seconds:self.second ~nanoseconds:self.nanosecond () in
           let delta = Timedelta.add delta other in
           let hour, rem = divmod (Timedelta.seconds delta) 3600 in
           let minute, second = divmod rem 60 in
           if 0 < delta.days && delta.days <= _MAXORDINAL then
-            combine (Date.fromordinal (Timedelta.days delta)) (Time.make ~hour ~minute ~second ~microsecond:(Timedelta.microseconds delta) ?tzinfo:self.tzinfo ())
+            combine (Date.fromordinal (Timedelta.days delta)) (Time.make ~hour ~minute ~second ~nanosecond:(Timedelta.nanoseconds delta) ?tzinfo:self.tzinfo ())
           else
             raise (Exn.OverflowError "result out of range")
 
@@ -1085,9 +1096,9 @@ module TimeDatetimeTZ =
                 let hours, rest = Timedelta.divmod delta (Timedelta.make ~hours:1 ()) in
                 let minutes, rest = Timedelta.divmod rest (Timedelta.make ~minutes:1 ()) in
                 let seconds = Timedelta.seconds rest in
-                let microseconds = Timedelta.microseconds rest in
-                if microseconds <> 0 then
-                  Format.asprintf "UTC%s%02d:%02d:%02d.%06d" sign hours minutes seconds microseconds
+                let nanoseconds = Timedelta.nanoseconds rest in
+                if nanoseconds <> 0 then
+                  Format.asprintf "UTC%s%02d:%02d:%02d.%09d" sign hours minutes seconds nanoseconds
                 else if seconds <> 0 then
                   Format.asprintf "UTC%s%02d:%02d:%02d" sign hours minutes seconds
                 else
@@ -1154,17 +1165,17 @@ module TimeDatetimeTZ =
               let tzstr = Str.slice ~start:tz_pos tstr in
               if let l = Str.len tzstr in l = 0 || l = 1 || l = 3 then
                 raise (Exn.ValueError "Malformed time zone string");
-              let hours, minutes, seconds, microseconds = parse_hh_mm_ss_ff tzstr in
-              if hours = 0 && minutes = 0 && seconds = 0 && microseconds = 0 then
+              let hours, minutes, seconds, nanoseconds = parse_hh_mm_ss_ff tzstr in
+              if hours = 0 && minutes = 0 && seconds = 0 && nanoseconds = 0 then
                 Some utc_timezone, None
               else
                 let tzsign = if Str.at tstr (tz_pos - 1) = "-" then ~-1 else 1 in
                 match
-                  check_time_fields hours minutes seconds microseconds 0
+                  check_time_fields hours minutes seconds nanoseconds 0
                 with
                 | exception (Exn.ValueError _ as e) -> None, Some e
                 | () ->
-                  let td = Timedelta.make ~hours ~minutes ~seconds ~microseconds () in
+                  let td = Timedelta.make ~hours ~minutes ~seconds ~nanoseconds () in
                   Some (make_timezone (Timedelta.mul td tzsign)), None
             else
               None, None
@@ -1179,11 +1190,11 @@ module TimeDatetimeTZ =
             | date_components -> date_components
             | exception Exn.ValueError _ -> raise (Exn.ValueError ("Invalid isoformat string: "^date_string))
           in
-          let year, month, day, hour, minute, second, microsecond, tzinfo =
+          let year, month, day, hour, minute, second, nanosecond, tzinfo =
             if Str.bool tstr then
               match parse_isoformat_time tstr with
               | exception Exn.ValueError _ -> raise (Exn.ValueError ("Invalid isoformat string: "^date_string))
-              | hour, minute, second, microsecond, tzinfo, became_next_day, error_from_components, error_from_tz ->
+              | hour, minute, second, nanosecond, tzinfo, became_next_day, error_from_components, error_from_tz ->
                 match error_from_tz with
                 | Some e -> raise e
                 | None -> if error_from_components then
@@ -1208,11 +1219,11 @@ module TimeDatetimeTZ =
                       else
                         year, month, day
                     in
-                    year, month, day, hour, minute, second, microsecond, tzinfo
+                    year, month, day, hour, minute, second, nanosecond, tzinfo
             else
               year, month, day, 0, 0, 0, 0, None
           in
-          make year month day ~hour ~minute ~second ~microsecond ?tzinfo ()
+          make year month day ~hour ~minute ~second ~nanosecond ?tzinfo ()
 
         let dst (self: t) : Timedelta.t option =
           match self.tzinfo with
@@ -1276,7 +1287,7 @@ module TimeDatetimeTZ =
           match self.tzinfo with
           | None ->
             let s = mktime self |> float_of_int in
-            s +. (float_of_int self.microsecond) /. 1e6
+            s +. (float_of_int self.nanosecond) /. 1e9
           | Some _ -> Timedelta.total_seconds (sub self _EPOCH)
 
         let utctimetuple (self: t) : Time_.struct_time =
@@ -1294,10 +1305,10 @@ module TimeDatetimeTZ =
           Date.make self.year self.month self.day
 
         let time (self: t) : Time.t =
-          Time.make ~hour:self.hour ~minute:self.minute ~second:self.second ~microsecond:self.microsecond ~fold:self.fold ()
+          Time.make ~hour:self.hour ~minute:self.minute ~second:self.second ~nanosecond:self.nanosecond ~fold:self.fold ()
 
         let timetz (self: t) : Time.t =
-          Time.make ~hour:self.hour ~minute:self.minute ~second:self.second ~microsecond:self.microsecond ?tzinfo:self.tzinfo ~fold:self.fold ()
+          Time.make ~hour:self.hour ~minute:self.minute ~second:self.second ~nanosecond:self.nanosecond ?tzinfo:self.tzinfo ~fold:self.fold ()
 
         let ctime (self: t) : string =
           let weekday = let w = self |> date |> Date.toordinal in if w <> 0 then w else 7 in
@@ -1305,7 +1316,7 @@ module TimeDatetimeTZ =
 
         let isoformat (fmt: Format.formatter) ?(sep: char = 'T') ?(timespec: string = "auto") (self: t) : unit =
           let () = Format.fprintf fmt "%04d-%02d-%02d%c" self.year self.month self.day sep in
-          let () = format_time fmt ~timespec self.hour self.minute self.second self.microsecond in
+          let () = format_time fmt ~timespec self.hour self.minute self.second self.nanosecond in
           let off = utcoffset self in
           let tz = format_offset off in
           if Str.bool tz then
@@ -1321,7 +1332,7 @@ module TimeDatetimeTZ =
           Format.asprintf "%a" (isoformat ~sep ~timespec) self
 
         let repr (self: t) : string =
-          let l = [self.year; self.month; self.day; self.hour; self.minute; self.second; self.microsecond] in
+          let l = [self.year; self.month; self.day; self.hour; self.minute; self.second; self.nanosecond] in
           let l =
             if Stdcompat.List.nth l (List.len l - 1) = 0 then
               List.slice ~stop:~-1 l
@@ -1364,17 +1375,17 @@ module TimeDatetimeTZ =
               in
               let tzoff = utcoffset t in
               match tzoff with
-              | None -> self.hashcode <- Stdcompat.Hashtbl.hash (self.year, self.month, self.day, self.hour, self.minute, self.second, self.microsecond)
+              | None -> self.hashcode <- Stdcompat.Hashtbl.hash (self.year, self.month, self.day, self.hour, self.minute, self.second, self.nanosecond)
               | Some tzoff ->
                 let days = ymd2ord self.year self.month self.day in
                 let seconds = self.hour * 3600 + self.minute * 60 + self.second in
-                self.hashcode <- Stdcompat.Hashtbl.hash (Timedelta.sub (Timedelta.make ~days ~seconds ~microseconds:self.microsecond ()) tzoff)
+                self.hashcode <- Stdcompat.Hashtbl.hash (Timedelta.sub (Timedelta.make ~days ~seconds ~nanoseconds:self.nanosecond ()) tzoff)
             end;
           self.hashcode
 
         let min = make 1 1 1 ()
-        let max = make 9999 12 31 ~hour:23 ~minute:59 ~second:59 ~microsecond:999999 ()
-        let resolution = Timedelta.make ~microseconds:1 ()
+        let max = make 9999 12 31 ~hour:23 ~minute:59 ~second:59 ~nanosecond:999_999_999 ()
+        let resolution = Timedelta.make ~nanoseconds:1 ()
 
       end)
   end)
@@ -1441,9 +1452,9 @@ module Timezone =
         let hours, rest = Timedelta.divmod delta (Timedelta.make ~hours:1 ()) in
         let minutes, rest = Timedelta.divmod rest (Timedelta.make ~minutes:1 ()) in
         let seconds = rest.seconds in
-        let microseconds = rest.microseconds in
-        if microseconds <> 0 then
-          Format.asprintf "UTC%s%02d:%02d:%02d.%06d" sign hours minutes seconds microseconds
+        let nanoseconds = rest.nanoseconds in
+        if nanoseconds <> 0 then
+          Format.asprintf "UTC%s%02d:%02d:%02d.%09d" sign hours minutes seconds nanoseconds
         else if seconds <> 0 then
           Format.asprintf "UTC%s%02d:%02d:%02d" sign hours minutes seconds
         else
