@@ -9,8 +9,8 @@ let punctuation = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~"
 let printable = digits ^ ascii_letters ^ punctuation ^ whitespace
 
 let capwords ?(sep: string option) (s: string) : string =
-  Stdcompat.String.concat
+  Stdlib.String.concat
     (match sep with Some sep -> sep | None -> " ")
     (Str.split ?sep s
-     |> Stdcompat.List.map Stdcompat.String.lowercase_ascii
-     |> Stdcompat.List.map Stdcompat.String.capitalize_ascii)
+     |> Stdlib.List.map Stdlib.String.lowercase_ascii
+     |> Stdlib.List.map Stdlib.String.capitalize_ascii)

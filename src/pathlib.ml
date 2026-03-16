@@ -58,7 +58,7 @@ module MakeFlavour(F: FLAVOUR_PARAM) : FLAVOUR with module PathMod = F.PathMod =
 
     include F
 
-    let altsep_s : string option = Stdcompat.Option.map (Stdcompat.String.make 1) altsep
+    let altsep_s : string option = Stdlib.Option.map (Stdlib.String.make 1) altsep
 
     let replace_altsep (s: string) : string = 
       match altsep_s with
@@ -70,10 +70,10 @@ module MakeFlavour(F: FLAVOUR_PARAM) : FLAVOUR with module PathMod = F.PathMod =
       let parsed = [] in
       let drv = "" in
       let root = "" in
-      let it = Stdcompat.List.rev parts in
+      let it = Stdlib.List.rev parts in
       let drv, root, parsed =
         try
-          Stdcompat.List.fold_left
+          Stdlib.List.fold_left
             (fun (drv, root, parsed) part ->
                if part = "" then
                  drv, root, parsed
@@ -82,10 +82,10 @@ module MakeFlavour(F: FLAVOUR_PARAM) : FLAVOUR with module PathMod = F.PathMod =
                  let drv, root, rel = F.splitroot part in
                  Format.printf "@.%s:%s:%s@." drv root rel;
                  let parsed =
-                   if Stdcompat.String.contains rel F.sep then
-                     Stdcompat.String.split_on_char F.sep rel
-                     |> Stdcompat.List.rev
-                     |> Stdcompat.List.fold_left (fun parsed x -> if x <> "" && x <> "." then x::parsed else parsed) parsed
+                   if Stdlib.String.contains rel F.sep then
+                     Stdlib.String.split_on_char F.sep rel
+                     |> Stdlib.List.rev
+                     |> Stdlib.List.fold_left (fun parsed x -> if x <> "" && x <> "." then x::parsed else parsed) parsed
                    else if rel <> "" && rel <> "." then
                      rel::parsed
                    else
@@ -95,7 +95,7 @@ module MakeFlavour(F: FLAVOUR_PARAM) : FLAVOUR with module PathMod = F.PathMod =
                    if drv <> "" || root <> "" then
                      let () =
                        if drv = "" then
-                         Stdcompat.List.iter
+                         Stdlib.List.iter
                            (fun part ->
                               if part = "" then
                                 ()
@@ -159,7 +159,7 @@ module type PATH_PARENTS =
     type t
     type path
     include Collections.Abc.SEQUENCE with type key := int and type e := path and type t := t
-    val to_seq: t -> path Stdcompat.Seq.t
+    val to_seq: t -> path Stdlib.Seq.t
   end)
 
 module type FULL_PATH_PARENTS =
@@ -200,11 +200,11 @@ module MakePathParents(P: sig type path val equal: path -> path -> bool end) : F
     let make (from_parsed_parts: string -> string -> string list -> path) (drv: string) (root: string) (tail: string list) : t =
       {from_parsed_parts; drv; root; tail}
 
-    let to_seq (self: t) : path Stdcompat.Seq.t =
+    let to_seq (self: t) : path Stdlib.Seq.t =
       reversed_fold
-        (fun _ path acc -> Stdcompat.Seq.cons path acc)
+        (fun _ path acc -> Stdlib.Seq.cons path acc)
         self
-        Stdcompat.Seq.empty
+        Stdlib.Seq.empty
 
   end)
 
@@ -303,15 +303,15 @@ module MakePurePath (F: FLAVOUR) : FULL_PURE_PATH with module Flavour = F =
       }: t) : string =
       Format.asprintf
         "{raw_paths=[%S]; drv=%S; root=%S; tail_cached=%S; hash=%S; str=%s; lines_cached=%S; parts_normcase_cached=%S; str_normcase_cached=%S}"
-        (Stdcompat.String.concat "; " raw_paths)
-        (Stdcompat.Option.value ~default:"_" drv)
-        (Stdcompat.Option.value ~default:"_" root)
-        (tail_cached |> Stdcompat.Option.map (fun l -> "[" ^ Stdcompat.String.concat "; " l ^ "]") |> Stdcompat.Option.value ~default:"_")
-        (hash |> Stdcompat.Option.map (string_of_int) |> Stdcompat.Option.value ~default:"_")
-        (Stdcompat.Option.value ~default:"_" str)
-        (lines_cached |> Stdcompat.Option.map (fun l -> "[" ^ Stdcompat.String.concat "; " l ^ "]") |> Stdcompat.Option.value ~default:"_")
-        (parts_normcase_cached |> Stdcompat.Option.map (fun l -> "[" ^ Stdcompat.String.concat "; " l ^ "]") |> Stdcompat.Option.value ~default:"_")
-        (Stdcompat.Option.value ~default:"_" str_normcase_cached)
+        (Stdlib.String.concat "; " raw_paths)
+        (Stdlib.Option.value ~default:"_" drv)
+        (Stdlib.Option.value ~default:"_" root)
+        (tail_cached |> Stdlib.Option.map (fun l -> "[" ^ Stdlib.String.concat "; " l ^ "]") |> Stdlib.Option.value ~default:"_")
+        (hash |> Stdlib.Option.map (string_of_int) |> Stdlib.Option.value ~default:"_")
+        (Stdlib.Option.value ~default:"_" str)
+        (lines_cached |> Stdlib.Option.map (fun l -> "[" ^ Stdlib.String.concat "; " l ^ "]") |> Stdlib.Option.value ~default:"_")
+        (parts_normcase_cached |> Stdlib.Option.map (fun l -> "[" ^ Stdlib.String.concat "; " l ^ "]") |> Stdlib.Option.value ~default:"_")
+        (Stdlib.Option.value ~default:"_" str_normcase_cached)
 
     module Flavour = F
 
@@ -330,7 +330,7 @@ module MakePurePath (F: FLAVOUR) : FULL_PURE_PATH with module Flavour = F =
 
     let of_paths (l: t list) : t =
       l
-      |> Stdcompat.List.concat_map (fun {raw_paths; _} -> raw_paths)
+      |> Stdlib.List.concat_map (fun {raw_paths; _} -> raw_paths)
       |> make_t
 
     let of_strings (l: string list) : t =
@@ -350,18 +350,18 @@ module MakePurePath (F: FLAVOUR) : FULL_PURE_PATH with module Flavour = F =
         in
         let drv, root, rel = Flavour.splitroot path in
         let root =
-          if Str.bool root |> not && Stdcompat.String.starts_with ~prefix:Flavour.sep_s drv && Stdcompat.String.ends_with ~suffix:Flavour.sep_s drv |> not then
-            let drv_parts = Stdcompat.String.split_on_char Flavour.sep drv in
-            if Stdcompat.List.compare_length_with drv_parts 4 = 0 && Stdcompat.List.for_all (fun c -> c <> (Stdcompat.List.nth drv_parts 2)) ["."; "?"] then
+          if Str.bool root |> not && Stdlib.String.starts_with ~prefix:Flavour.sep_s drv && Stdlib.String.ends_with ~suffix:Flavour.sep_s drv |> not then
+            let drv_parts = Stdlib.String.split_on_char Flavour.sep drv in
+            if Stdlib.List.compare_length_with drv_parts 4 = 0 && Stdlib.List.for_all (fun c -> c <> (Stdlib.List.nth drv_parts 2)) ["."; "?"] then
               Flavour.sep_s
-            else if Stdcompat.List.compare_length_with drv_parts 6 = 0 then
+            else if Stdlib.List.compare_length_with drv_parts 6 = 0 then
               Flavour.sep_s
             else
               root
           else
             root
         in
-        let parsed = Stdcompat.List.filter (fun x -> Str.bool x && x <> "." ) (Stdcompat.String.split_on_char Flavour.sep rel) in
+        let parsed = Stdlib.List.filter (fun x -> Str.bool x && x <> "." ) (Stdlib.String.split_on_char Flavour.sep rel) in
         drv, root, parsed
 
     let load_parts (self: t) : string * string * string list =
@@ -410,7 +410,7 @@ module MakePurePath (F: FLAVOUR) : FULL_PURE_PATH with module Flavour = F =
 
     let format_parsed_parts (drv: string) (root: string) (tail: string list) : string =
       if Str.bool drv || Str.bool root then
-        drv ^ root ^ Stdcompat.String.concat F.sep_s tail
+        drv ^ root ^ Stdlib.String.concat F.sep_s tail
       else
         let tail =
           match tail with
@@ -422,7 +422,7 @@ module MakePurePath (F: FLAVOUR) : FULL_PURE_PATH with module Flavour = F =
             else
               tail
         in
-        Stdcompat.String.concat F.sep_s tail
+        Stdlib.String.concat F.sep_s tail
 
     let to_string (t: t) : string =
       match t.str with
@@ -451,13 +451,13 @@ module MakePurePath (F: FLAVOUR) : FULL_PURE_PATH with module Flavour = F =
           if Flavour.is_case_sensitive then
             to_string self
           else
-            to_string self |> Stdcompat.String.lowercase_ascii
+            to_string self |> Stdlib.String.lowercase_ascii
         in
         let () = self.str_normcase_cached <- Some str_normcase in
         str_normcase
 
     let eq (a: t) (b: t) : bool =
-      Stdcompat.String.equal (str_normcase a) (str_normcase b)
+      Stdlib.String.equal (str_normcase a) (str_normcase b)
 
     module PathParents = MakePathParents(struct type path = t let equal = eq end)
 
@@ -465,24 +465,24 @@ module MakePurePath (F: FLAVOUR) : FULL_PURE_PATH with module Flavour = F =
       match hash with
       | Some hash -> hash
       | None ->
-        let h = Stdcompat.Hashtbl.hash (str_normcase self) in
+        let h = Stdlib.Hashtbl.hash (str_normcase self) in
         let () = self.hash <- Some h in
         h
 
     let lt (a: t) (b: t) : bool =
-      Stdcompat.String.compare (str_normcase a) (str_normcase b) < 0
+      Stdlib.String.compare (str_normcase a) (str_normcase b) < 0
 
     let le (a: t) (b: t) : bool =
-      Stdcompat.String.compare (str_normcase a) (str_normcase b) <= 0
+      Stdlib.String.compare (str_normcase a) (str_normcase b) <= 0
 
     let gt (a: t) (b: t) : bool =
-      Stdcompat.String.compare (str_normcase a) (str_normcase b) > 0
+      Stdlib.String.compare (str_normcase a) (str_normcase b) > 0
 
     let ge (a: t) (b: t) : bool =
-      Stdcompat.String.compare (str_normcase a) (str_normcase b) >= 0
+      Stdlib.String.compare (str_normcase a) (str_normcase b) >= 0
 
     let compare (a: t) (b: t) : int =
-      Stdcompat.String.compare (str_normcase a) (str_normcase b)
+      Stdlib.String.compare (str_normcase a) (str_normcase b)
 
 
     let anchor (self: t) : string =
@@ -506,8 +506,8 @@ module MakePurePath (F: FLAVOUR) : FULL_PURE_PATH with module Flavour = F =
         []
       else
         let name = Str.lstrip ~chars:"." name in
-        let l = Stdcompat.String.split_on_char '.' name in
-        Stdcompat.List.map ((^) ".") (List.slice ~start:1 l)
+        let l = Stdlib.String.split_on_char '.' name in
+        Stdlib.List.map ((^) ".") (List.slice ~start:1 l)
 
     let stem (t: t) : string =
       let name = name t in
@@ -530,7 +530,7 @@ module MakePurePath (F: FLAVOUR) : FULL_PURE_PATH with module Flavour = F =
     let with_name (self: t) (new_name: string) : t =
       if self |> name |> Str.bool |> not then
         raise (Exn.ValueError (Format.asprintf "%a has an empty name" pp self))
-      else if new_name = "" || Stdcompat.String.contains new_name F.sep || Option.fold ~none:false ~some:(Stdcompat.String.contains new_name) F.altsep || new_name = "." then
+      else if new_name = "" || Stdlib.String.contains new_name F.sep || Option.fold ~none:false ~some:(Stdlib.String.contains new_name) F.altsep || new_name = "." then
         raise (Exn.ValueError (Format.asprintf "Invalid name %s" new_name))
       else
         from_parsed_parts (drive self) (root self) ((List.slice ~stop:~-1 (tail self)) @ [new_name])
@@ -539,7 +539,7 @@ module MakePurePath (F: FLAVOUR) : FULL_PURE_PATH with module Flavour = F =
       with_name self (stem ^ suffix self)
 
     let with_suffix (self: t) (new_suffix: string) : t =
-      if Stdcompat.String.contains new_suffix F.sep || match F.altsep with None -> false | Some altsep -> Stdcompat.String.contains new_suffix altsep then
+      if Stdlib.String.contains new_suffix F.sep || match F.altsep with None -> false | Some altsep -> Stdlib.String.contains new_suffix altsep then
         raise (Exn.ValueError (Format.asprintf "Invalid suffix %s" new_suffix))
       else if (new_suffix <> "" && (not (Str.startswith "." new_suffix))) || new_suffix = "." then
         raise (Exn.ValueError (Format.asprintf "Invalid suffix %s" new_suffix))
@@ -576,12 +576,12 @@ module MakePurePath (F: FLAVOUR) : FULL_PURE_PATH with module Flavour = F =
 
     let relative_to (self: t) ?(walk_up: bool = false) (other: t) : t =
       let exception Found of int * t in
-      let parents = other |> parents |> PathParents.to_seq |> Stdcompat.List.of_seq in
+      let parents = other |> parents |> PathParents.to_seq |> Stdlib.List.of_seq in
       let parents = other::parents in
       let step, path =
         try
           let () =
-            Stdcompat.List.iteri
+            Stdlib.List.iteri
               (fun step path ->
                  if is_relative_to self path then
                    raise (Found (step, path))
@@ -595,7 +595,7 @@ module MakePurePath (F: FLAVOUR) : FULL_PURE_PATH with module Flavour = F =
           raise (Exn.ValueError (Format.asprintf "%a and %a have different anchors" pp self pp other))
         with Found (step, path) -> (step, path)
       in
-      let parts = Stdcompat.List.init step (fun _ -> "..") @ List.slice ~start:(tail path |> Stdcompat.List.length) (tail self) in
+      let parts = Stdlib.List.init step (fun _ -> "..") @ List.slice ~start:(tail path |> Stdlib.List.length) (tail self) in
       of_strings parts
 
     let is_absolute (self: t) : bool =
@@ -636,7 +636,7 @@ module type PATH =
     val cwd: unit -> t
     val home: unit -> t
     val samefile: t -> t -> bool
-    val iterdir: t -> t Stdcompat.Array.t
+    val iterdir: t -> t Stdlib.Array.t
     val absolute: t -> t
     val resolve: ?strict:bool -> t -> t
     val stat: t -> Os.stat_results
@@ -707,7 +707,7 @@ module MakePath(A: ACCESSOR)(PP: FULL_PURE_PATH) : PATH
       let path_str = to_string self in
       let tail = tail self in
       let path_str =
-        if Stdcompat.List.compare_length_with tail 0 <> 0 then
+        if Stdlib.List.compare_length_with tail 0 <> 0 then
           path_str^Flavour.sep_s^name
         else if path_str <> "." then
           path_str^name
@@ -721,9 +721,9 @@ module MakePath(A: ACCESSOR)(PP: FULL_PURE_PATH) : PATH
       let () = path.tail_cached <- Some (tail @ [name]) in
       path
 
-    let iterdir (self: t) : t Stdcompat.Array.t =
+    let iterdir (self: t) : t Stdlib.Array.t =
       let dir = self |> PP.to_string |> A.listdir in
-      Stdcompat.Array.map (fun name -> make_child_relpath self name) dir
+      Stdlib.Array.map (fun name -> make_child_relpath self name) dir
 
     let abspath (path: string) : string =
       let p = of_string path in
@@ -745,7 +745,7 @@ module MakePath(A: ACCESSOR)(PP: FULL_PURE_PATH) : PATH
           else
             Os.getcwd ()
         in
-        if self |> drive |> Str.bool |> not && self |> root |> Str.bool |> not && Int.equal (Stdcompat.List.compare_length_with (tail self) 0) 0 then
+        if self |> drive |> Str.bool |> not && self |> root |> Str.bool |> not && Int.equal (Stdlib.List.compare_length_with (tail self) 0) 0 then
           let result = of_string cwd in
           let () = result.str <- Some cwd in
           result
@@ -756,7 +756,7 @@ module MakePath(A: ACCESSOR)(PP: FULL_PURE_PATH) : PATH
       Os.getcwd () |> PP.of_string
 
     let resolve ?(strict: bool = false) (path: t) : string =
-      let module StringMap = Stdcompat.Map.Make(Stdcompat.String) in
+      let module StringMap = Stdlib.Map.Make(Stdlib.String) in
       let sep_s = PP.Flavour.sep_s in
       let seen = ref StringMap.empty in
       let rec resolve_ (path: string) (rest: string) : string =
@@ -767,9 +767,9 @@ module MakePath(A: ACCESSOR)(PP: FULL_PURE_PATH) : PATH
             path
         in
         let path =
-          Stdcompat.List.fold_left
+          Stdlib.List.fold_left
             (fun path name ->
-               let open! Stdcompat in
+               let open! Stdlib in
                if name = "" || name = "." then
                  path
                else if name = ".." then
@@ -816,7 +816,7 @@ module MakePath(A: ACCESSOR)(PP: FULL_PURE_PATH) : PATH
 
     let open_with (type a) (self: t) (flags: Unix.open_flag list) (perm: Unix.file_perm) (f: Unix.file_descr -> a) : a =
       let fd = A.openfile (PP.to_string self) flags perm in
-      Stdcompat.Fun.protect
+      Stdlib.Fun.protect
         (fun () -> f fd)
         ~finally:(
           fun () ->
@@ -868,7 +868,7 @@ module MakePath(A: ACCESSOR)(PP: FULL_PURE_PATH) : PATH
 
 
     let ignore_error(code: Unix.error) : bool =
-      Stdcompat.List.mem code Unix.[ENOENT; ENOTDIR; EBADF; ELOOP]
+      Stdlib.List.mem code Unix.[ENOENT; ENOTDIR; EBADF; ELOOP]
 
     let is_dir (self: t) : bool =
       match stat self with
@@ -967,10 +967,10 @@ module MakePath(A: ACCESSOR)(PP: FULL_PURE_PATH) : PATH
       | exception Unix.(Unix_error _ as e) -> Printexc.(raise_with_backtrace e (get_raw_backtrace ()))
 
     let expanduser (self: t) : t =
-      if Stdcompat.String.equal (drive self) "" && Stdcompat.String.equal (root self) "" && match tail self with [] -> false | h::_ -> Stdcompat.String.equal (Str.slice ~stop:1 h) "~" then
-        let homedir = Flavour.expanduser (Stdcompat.List.nth (tail self) 0) in
+      if Stdlib.String.equal (drive self) "" && Stdlib.String.equal (root self) "" && match tail self with [] -> false | h::_ -> Stdlib.String.equal (Str.slice ~stop:1 h) "~" then
+        let homedir = Flavour.expanduser (Stdlib.List.nth (tail self) 0) in
         let () =
-          if Stdcompat.String.equal (Str.slice ~stop:1 homedir) "~" then
+          if Stdlib.String.equal (Str.slice ~stop:1 homedir) "~" then
             raise (Exn.RuntimeError "Could not determine home directory.")
         in
         let drv, root, homedir_tail = parse_path homedir in

@@ -2,7 +2,7 @@
 
 let whitespace = " \t\n\r\x0b\x0c"
 
-let len = Stdcompat.String.length
+let len = Stdlib.String.length
 
 let get (s: string) (pos: int) : char =
   let l = len s in
@@ -10,7 +10,7 @@ let get (s: string) (pos: int) : char =
     raise (Exn.IndexError "string index out of range")
   else
     let pos = if pos >= 0 then pos else l + pos in
-    Stdcompat.String.get s pos
+    Stdlib.String.get s pos
 
 let translate_bound (n: int option) (l: int) (left: bool) : int =
   match left, n with
@@ -23,72 +23,72 @@ let translate_bound (n: int option) (l: int) (left: bool) : int =
       max 0 (l - n)
 
 let startswith (prefix: string) (s: string) : bool =
-  Stdcompat.String.starts_with ~prefix s
+  Stdlib.String.starts_with ~prefix s
 
 let endswith (suffix: string) (s: string) : bool =
-  Stdcompat.String.ends_with ~suffix s
+  Stdlib.String.ends_with ~suffix s
 
 let split ?(sep: string option) s : string list =
   let r = ref [] in
-  let j = ref (Stdcompat.String.length s) in
+  let j = ref (Stdlib.String.length s) in
   let sep, o = match sep with Some sep -> sep, true | None -> whitespace, false in
-  for i = Stdcompat.String.length s - 1 downto 0 do
-    if Stdcompat.String.(contains sep (unsafe_get s i)) then begin
-      r := Stdcompat.String.sub s (i + 1) (!j - i - 1) :: !r;
+  for i = Stdlib.String.length s - 1 downto 0 do
+    if Stdlib.String.(contains sep (unsafe_get s i)) then begin
+      r := Stdlib.String.sub s (i + 1) (!j - i - 1) :: !r;
       j := i
     end
   done;
-  let res = Stdcompat.String.sub s 0 !j :: !r in
+  let res = Stdlib.String.sub s 0 !j :: !r in
   if o then
     res
   else
-    Stdcompat.List.filter ((<>) "") res
+    Stdlib.List.filter ((<>) "") res
 
 let slice ?(start: int option) ?(stop: int option) ?(step: int = 1) (s: string) : string =
   Helpers.Slice.slice
-    ?start ?stop ~step ~sub:(Some Stdcompat.String.sub) ~rev:None
+    ?start ?stop ~step ~sub:(Some Stdlib.String.sub) ~rev:None
     (fun s -> Exn.ValueError s)
-    Stdcompat.String.length Stdcompat.String.get
+    Stdlib.String.length Stdlib.String.get
     (Helpers.Slice.Set (fun i c b -> Bytes.set b i c)) (fun l -> Bytes.make l ' ') Bytes.to_string s
 
 let find ?(start: int option) ?(stop: int option) (sub: string) (s: string) : int =
-  if Stdcompat.String.length s = 0 then
-    if Stdcompat.String.length sub = 0 then
+  if Stdlib.String.length s = 0 then
+    if Stdlib.String.length sub = 0 then
       0
     else
       ~-1
   else
-    let l = Stdcompat.String.length s in
+    let l = Stdlib.String.length s in
     let start = translate_bound start l true in
     let stop = translate_bound stop l false in
     try
-      NoPlato.Str.(search_forward (regexp_string sub) (Stdcompat.String.sub s start (stop - start + 1)) 0) + start
+      NoPlato.Str.(search_forward (regexp_string sub) (Stdlib.String.sub s start (stop - start + 1)) 0) + start
     with Not_found -> -1
 
 let rfind ?(start: int option) ?(stop: int option) (sub: string) (s: string) : int =
-  if Stdcompat.String.length s = 0 then
-    if Stdcompat.String.length sub = 0 then
+  if Stdlib.String.length s = 0 then
+    if Stdlib.String.length sub = 0 then
       0
     else
       ~-1
   else
-    let l = Stdcompat.String.length s in
+    let l = Stdlib.String.length s in
     let start = translate_bound start l true in
     let stop = translate_bound stop l false in
     try
-      NoPlato.Str.(search_backward (regexp_string sub) (Stdcompat.String.sub s start (stop - start + 1)) stop)
+      NoPlato.Str.(search_backward (regexp_string sub) (Stdlib.String.sub s start (stop - start + 1)) stop)
     with Not_found -> -1
 
 let lstrip ?(chars: string = " \t\n") (s: string) : string =
   let i = ref 0 in
-  while !i < Stdcompat.String.length s && Stdcompat.String.contains chars (Stdcompat.String.get s !i) do
+  while !i < Stdlib.String.length s && Stdlib.String.contains chars (Stdlib.String.get s !i) do
     incr i
   done;
   NoPlato.Str.string_after s !i
 
 let rstrip ?(chars: string = " \t\n") (s: string) : string =
-  let i = ref (Stdcompat.String.length s) in
-  while !i >= 1 && Stdcompat.String.contains chars (Stdcompat.String.get s (!i - 1)) do
+  let i = ref (Stdlib.String.length s) in
+  while !i >= 1 && Stdlib.String.contains chars (Stdlib.String.get s (!i - 1)) do
     decr i
   done;
   NoPlato.Str.string_before s !i
@@ -101,8 +101,8 @@ let partition (sep: string) (s: string) : string * string * string =
   let l : split_result list = full_split (regexp_string sep) s in
   let join (l: split_result list) : string =
     l
-    |> Stdcompat.List.map (function Text t -> t | Delim t -> t)
-    |> Stdcompat.String.concat ""
+    |> Stdlib.List.map (function Text t -> t | Delim t -> t)
+    |> Stdlib.String.concat ""
   in
   match l with
   | [] -> "", "", ""
@@ -117,14 +117,14 @@ let rpartition (sep: string) (s: string) : string * string * string =
   let l : split_result list = full_split (regexp_string sep) s in
   let join (l: split_result list) : string =
     l
-    |> Stdcompat.List.map (function Text t -> t | Delim t -> t)
-    |> Stdcompat.String.concat ""
+    |> Stdlib.List.map (function Text t -> t | Delim t -> t)
+    |> Stdlib.String.concat ""
   in
-  match Stdcompat.List.rev l with
+  match Stdlib.List.rev l with
   | [] -> "", "", ""
   | [Text t] -> "", "", t
   | [Delim t] -> "", t, ""
-  | Text after :: Delim sep :: q -> q |> Stdcompat.List.rev |> join, sep, after
+  | Text after :: Delim sep :: q -> q |> Stdlib.List.rev |> join, sep, after
   | Text _ :: Text _ :: _ -> failwith "absurd"
   | Delim sep :: q -> join q, sep, ""
 
@@ -136,12 +136,12 @@ let isspace (s: string) : bool =
     false
   else
     let exception False in
-    match Stdcompat.String.iter (fun c -> if Stdcompat.String.contains " \t\n\r\x0b\x0c" c |> not then raise False) s with
+    match Stdlib.String.iter (fun c -> if Stdlib.String.contains " \t\n\r\x0b\x0c" c |> not then raise False) s with
     | () -> true
     | exception False -> false
 
 let at (s: string) (n: int) : string =
-  Stdcompat.String.make 1 (Stdcompat.String.get s n)
+  Stdlib.String.make 1 (Stdlib.String.get s n)
 
 let bool (s: string) : bool =
   s <> ""

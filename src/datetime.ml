@@ -1,17 +1,3 @@
-#if OCAML_VERSION >= (4, 7, 0)
-type nothing = |
-let compare (a: nothing) (b: nothing) : int =
-  match a, b with
-  | _ -> .
-[@@warning "-32"]
-         #else
-type nothing
-let compare (a: nothing) (b: nothing) : int =
-  match a, b with
-  | _ -> assert false
-[@@warning "-32"]
-                #endif
-
 module Time_ = Time
 
 let minyear : int = 1
@@ -21,7 +7,7 @@ let _MAXORDINAL : int = 3652059
 let _DAYS_IN_MONTH : int array = [| -1; 31; 28; 31; 30; 31; 30; 31; 31; 30; 31; 30; 31 |]
 
 let _DAYS_BEFORE_MONTH : int array =
-  let a = Stdcompat.Array.make 13 ~-1 in
+  let a = Stdlib.Array.make 13 ~-1 in
   let dbm = ref 0 in
   for i = 1 to 12 do
     a.(i) <- !dbm;
@@ -269,7 +255,7 @@ module Timedelta =
         args := (Format.asprintf "nanoseconds=%d"  self.nanoseconds)::!args;
       if !args = [] then
         args := ["0"];
-      Format.asprintf "%s.%s(%s)" __MODULE__ "datetime" (Stdcompat.String.concat "" (Stdcompat.List.rev !args))
+      Format.asprintf "%s.%s(%s)" __MODULE__ "datetime" (Stdlib.String.concat "" (Stdlib.List.rev !args))
 
     let pp (fmt: Format.formatter) (self: t) : unit =
       let mm, ss = divmod self.seconds 60 in
@@ -357,15 +343,15 @@ module Timedelta =
       q, make ~nanoseconds:r ()
 
     let compare (self: t) (other: t) : int =
-      let c = Stdcompat.Int.compare self.days other.days in
+      let c = Stdlib.Int.compare self.days other.days in
       if c <> 0 then
         c
       else
-        let c = Stdcompat.Int.compare self.seconds other.seconds in
+        let c = Stdlib.Int.compare self.seconds other.seconds in
         if c <> 0 then
           c
         else
-          Stdcompat.Int.compare self.nanoseconds other.nanoseconds
+          Stdlib.Int.compare self.nanoseconds other.nanoseconds
 
     let eq (self: t) (other: t) : bool =
       compare self other = 0
@@ -397,7 +383,7 @@ module Timedelta =
 
     let hash (self: t) : int =
       if self.hashcode = ~- 1 then
-        self.hashcode <- Stdcompat.Hashtbl.hash (self.days, self.seconds, self.nanoseconds);
+        self.hashcode <- Stdlib.Hashtbl.hash (self.days, self.seconds, self.nanoseconds);
       self.hashcode
 
     let bool (self: t) : bool =
@@ -527,21 +513,21 @@ module Date =
       build_struct_time self.year self.month self.day 0 0 0 ~-1
 
     let replace ?(year: int option) ?(month: int option) ?(day: int option) (self: t) : t =
-      let year = Stdcompat.Option.value year ~default:self.year in
-      let month = Stdcompat.Option.value month ~default:self.month in
-      let day = Stdcompat.Option.value day ~default:self.day in
+      let year = Stdlib.Option.value year ~default:self.year in
+      let month = Stdlib.Option.value month ~default:self.month in
+      let day = Stdlib.Option.value day ~default:self.day in
       make year month day
 
     let compare (self: t) (other: t) : int =
-      let c = Stdcompat.Int.compare self.year other.year in
+      let c = Stdlib.Int.compare self.year other.year in
       if c <> 0 then
         c
       else
-        let c = Stdcompat.Int.compare self.month other.month in
+        let c = Stdlib.Int.compare self.month other.month in
         if c <> 0 then
           c
         else
-          Stdcompat.Int.compare self.day other.day
+          Stdlib.Int.compare self.day other.day
 
     let eq (self: t) (other: t) : bool =
       compare self other = 0
@@ -560,7 +546,7 @@ module Date =
 
     let hash (self: t) : int =
       if self.hashcode = ~-1 then
-        self.hashcode <- Stdcompat.Hashtbl.hash (self.year, self.month, self.day);
+        self.hashcode <- Stdlib.Hashtbl.hash (self.year, self.month, self.day);
       self.hashcode
 
     let add (self: t) (other: Timedelta.t) : t =
@@ -702,29 +688,29 @@ module TimeDatetimeTZ =
               myoff, otoff, myoff = otoff
           in
           if base_compare then
-            let c = Stdcompat.Int.compare self.hour other.hour in
+            let c = Stdlib.Int.compare self.hour other.hour in
             if c <> 0 then c
             else
-              let c = Stdcompat.Int.compare self.minute other.minute in
+              let c = Stdlib.Int.compare self.minute other.minute in
               if c <> 0 then c
               else
-                let c = Stdcompat.Int.compare self.second other.second in
+                let c = Stdlib.Int.compare self.second other.second in
                 if c <> 0 then c
                 else
-                  Stdcompat.Int.compare self.nanosecond other.nanosecond
+                  Stdlib.Int.compare self.nanosecond other.nanosecond
           else
             match myoff, otoff with
             | _, None | None, _ -> if allow_mixed then 2 else raise (Exn.TypeError "cannot compare naive and aware times")
             | Some myoff, Some otoff ->
               let myhhmm = self.hour * 60 + self.minute - Timedelta.floordiv_t myoff (Timedelta.make ~minutes:1 ()) in
               let othhmm = other.hour * 60 + other.minute - Timedelta.floordiv_t otoff ((Timedelta.make ~minutes:1 ())) in
-              let c = Stdcompat.Int.compare myhhmm othhmm in
+              let c = Stdlib.Int.compare myhhmm othhmm in
               if c <> 0 then c
               else
-                let c = Stdcompat.Int.compare self.second other.second in
+                let c = Stdlib.Int.compare self.second other.second in
                 if c <> 0 then c
                 else
-                  Stdcompat.Int.compare self.nanosecond other.nanosecond
+                  Stdlib.Int.compare self.nanosecond other.nanosecond
 
         let eq (self: t) (other: t) : bool =
           compare self other = 0
@@ -743,12 +729,12 @@ module TimeDatetimeTZ =
 
         let replace ?(hour: int option) ?(minute: int option) ?(second: int option)
             ?(nanosecond: int option) ?(tzinfo: tzinfo option option) ?(fold: int option) (self: t) : t =
-          let hour = Stdcompat.Option.value ~default:self.hour hour in
-          let minute = Stdcompat.Option.value ~default:self.minute minute in
-          let second = Stdcompat.Option.value ~default:self.second second in
-          let nanosecond = Stdcompat.Option.value ~default:self.nanosecond nanosecond in
+          let hour = Stdlib.Option.value ~default:self.hour hour in
+          let minute = Stdlib.Option.value ~default:self.minute minute in
+          let second = Stdlib.Option.value ~default:self.second second in
+          let nanosecond = Stdlib.Option.value ~default:self.nanosecond nanosecond in
           let tzinfo = match tzinfo with | None -> self.tzinfo | Some tzinfo -> tzinfo in
-          let fold = Stdcompat.Option.value ~default:self.fold fold in
+          let fold = Stdlib.Option.value ~default:self.fold fold in
           make ~hour ~minute ~second ~nanosecond ?tzinfo ~fold ()
 
         let hash (self: t) : int =
@@ -762,7 +748,7 @@ module TimeDatetimeTZ =
               in
               let tzoff = utcoffset t in
               match tzoff with
-              | None -> self.hashcode <- Stdcompat.Hashtbl.hash (self.hour, self.minute, self.second, self.nanosecond)
+              | None -> self.hashcode <- Stdlib.Hashtbl.hash (self.hour, self.minute, self.second, self.nanosecond)
               | Some tzoff ->
                 let a = Timedelta.(sub (make ~hours:self.hour ~minutes:self.minute ()) tzoff) in
                 let b = Timedelta.(make ~hours:1 ()) in
@@ -771,9 +757,9 @@ module TimeDatetimeTZ =
                 assert (Timedelta.(modulo m (make ~minutes:1 ()) |> bool));
                 let m = Timedelta.(floordiv_t m (make ~minutes:1 ())) in
                 if 0 <= h && h < 24 then
-                  self.hashcode <- Stdcompat.Hashtbl.hash (make ~hour:h ~minute:m ~second:self.second ~nanosecond:self.nanosecond ())
+                  self.hashcode <- Stdlib.Hashtbl.hash (make ~hour:h ~minute:m ~second:self.second ~nanosecond:self.nanosecond ())
                 else 
-                  self.hashcode <- Stdcompat.Hashtbl.hash (h, m, self.second, self.nanosecond)
+                  self.hashcode <- Stdlib.Hashtbl.hash (h, m, self.second, self.nanosecond)
             end;
           self.hashcode
 
@@ -912,7 +898,7 @@ module TimeDatetimeTZ =
             ?(hour: int option) ?(minute: int option) ?(second: int option)
             ?(nanosecond: int option) ?(tzinfo: tzinfo option option) ?(fold: int option)
             (self: t) : t =
-          let module Option = Stdcompat.Option in
+          let module Option = Stdlib.Option in
           let year = Option.value year ~default:self.year in
           let month = Option.value month ~default:self.month in
           let day = Option.value day ~default:self.day in
@@ -953,7 +939,7 @@ module TimeDatetimeTZ =
           | Some return -> return
           | None -> 
             if base_compare then
-              Stdcompat.compare
+              Stdlib.compare
                 (self.year, self.month, self.day, self.hour, self.minute, self.second, self.nanosecond)
                 (other.year, other.month, other.day, other.hour, other.minute, other.second, other.nanosecond)
             else
@@ -988,8 +974,8 @@ module TimeDatetimeTZ =
           compare self other > 0
 
         let fromtimestamp_ (t: float) (utc: bool) (tz: tzinfo option) : t =
-          let frac, t = Stdcompat.Float.modf t in
-          let ns = frac *. 1e9 |> Stdcompat.Float.round |> int_of_float in
+          let frac, t = Stdlib.Float.modf t in
+          let ns = frac *. 1e9 |> Stdlib.Float.round |> int_of_float in
           let t, ns =
             if ns >= 1_000_000_000 then
               t +. 1., ns - 1_000_000_000
@@ -1043,7 +1029,7 @@ module TimeDatetimeTZ =
           | Some tz -> tz.fromutc result
 
         let fromtimestamp ?(tz: tzinfo option) (t: float) : t =
-          fromtimestamp_ t (Stdcompat.Option.is_some tz) tz
+          fromtimestamp_ t (Stdlib.Option.is_some tz) tz
 
         let utcfromtimestamp (t: float) : t =
           fromtimestamp_ t true None
@@ -1334,18 +1320,18 @@ module TimeDatetimeTZ =
         let repr (self: t) : string =
           let l = [self.year; self.month; self.day; self.hour; self.minute; self.second; self.nanosecond] in
           let l =
-            if Stdcompat.List.nth l (List.len l - 1) = 0 then
+            if Stdlib.List.nth l (List.len l - 1) = 0 then
               List.slice ~stop:~-1 l
             else
               l
           in
           let l =
-            if Stdcompat.List.nth l (List.len l - 1) = 0 then
+            if Stdlib.List.nth l (List.len l - 1) = 0 then
               List.slice ~stop:~-1 l
             else
               l
           in
-          let s = Format.asprintf "%s.%s(%s)" __MODULE__ "datetime" (Stdcompat.String.concat ", " (Stdcompat.List.map string_of_int l)) in
+          let s = Format.asprintf "%s.%s(%s)" __MODULE__ "datetime" (Stdlib.String.concat ", " (Stdlib.List.map string_of_int l)) in
           match self.tzinfo with
           | Some tzinfo ->
             assert (Str.slice ~start:~-1 s = ")");
@@ -1375,11 +1361,11 @@ module TimeDatetimeTZ =
               in
               let tzoff = utcoffset t in
               match tzoff with
-              | None -> self.hashcode <- Stdcompat.Hashtbl.hash (self.year, self.month, self.day, self.hour, self.minute, self.second, self.nanosecond)
+              | None -> self.hashcode <- Stdlib.Hashtbl.hash (self.year, self.month, self.day, self.hour, self.minute, self.second, self.nanosecond)
               | Some tzoff ->
                 let days = ymd2ord self.year self.month self.day in
                 let seconds = self.hour * 3600 + self.minute * 60 + self.second in
-                self.hashcode <- Stdcompat.Hashtbl.hash (Timedelta.sub (Timedelta.make ~days ~seconds ~nanoseconds:self.nanosecond ()) tzoff)
+                self.hashcode <- Stdlib.Hashtbl.hash (Timedelta.sub (Timedelta.make ~days ~seconds ~nanoseconds:self.nanosecond ()) tzoff)
             end;
           self.hashcode
 

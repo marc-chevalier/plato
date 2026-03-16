@@ -1,6 +1,6 @@
 [@@@warning "@A"]
 
-let len = Stdcompat.List.length
+let len = Stdlib.List.length
 
 let get (type a) (s: a list) (pos: int) : a =
   let l = len s in
@@ -8,7 +8,7 @@ let get (type a) (s: a list) (pos: int) : a =
     raise (Exn.IndexError "list index out of range")
   else
     let pos = if pos >= 0 then pos else l + pos in
-    Stdcompat.List.nth s pos
+    Stdlib.List.nth s pos
 
 let slice (type a) ?(start: int option) ?(stop: int option) ?(step: int = 1) (l: a list) : a list =
   let skip (i: int) (l: a list) : int * a list =
@@ -33,7 +33,7 @@ let slice (type a) ?(start: int option) ?(stop: int option) ?(step: int = 1) (l:
       then l 
       else skip (start) l |> snd
   else
-    let len = lazy (Stdcompat.List.length l) in
+    let len = lazy (Stdlib.List.length l) in
     let start, stop =
       match start, stop with
       | None, None -> None, None
@@ -76,10 +76,10 @@ let slice (type a) ?(start: int option) ?(stop: int option) ?(step: int = 1) (l:
     let stop = Option.map (fun stop -> stop - skipped) stop in
     let rec pick_and_skip (stop: int option) (l: a list) (acc: a list) : a list =
       match stop with
-      | Some stop when stop <= 0 -> if step > 0 then Stdcompat.List.rev acc else acc
+      | Some stop when stop <= 0 -> if step > 0 then Stdlib.List.rev acc else acc
       | _ ->
         match l with
-        | [] -> if step > 0 then Stdcompat.List.rev acc else acc
+        | [] -> if step > 0 then Stdlib.List.rev acc else acc
         | h::t ->
           let skipped, l = skip ((abs step) - 1) t in
           let stop = Option.map (fun stop -> stop - skipped - 1) stop in

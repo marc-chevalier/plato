@@ -2,7 +2,7 @@ open OUnit2
 
 open Plato.Configparser
 
-module StringSet = Stdcompat.Set.Make(String)
+module StringSet = Stdlib.Set.Make(String)
 
 let assert_eq_string_list = assert_equal ~cmp:(List.equal String.equal) ~printer:(fun l -> Format.asprintf "%a" (Ocolor_format.pp_list Format.pp_print_string) l)
 let assert_eq_string_list_as_set expected actual = assert_equal ~cmp:(StringSet.equal) ~printer:(fun l -> Format.asprintf "%a" (Ocolor_format.pp_iterable StringSet.iter Format.pp_print_string) l) (StringSet.of_list expected) (StringSet.of_list actual)
@@ -855,11 +855,11 @@ module BasicTestCase(C: CFG_PARSER_TEST_CASE) =
           let vars = CF.Map.make () in
           let () = CF.Map.setitem "value" "value" vars in
           CF.items_in_section ~vars cf "section"
-          |> List.sort (fun (l, _) (r, _) -> Stdcompat.String.compare l r)
+          |> List.sort (fun (l, _) (r, _) -> Stdlib.String.compare l r)
         in
         let () =
           assert_equal
-            ~cmp:(fun l r -> Stdcompat.List.equal (fun (l1, l2) (r1, r2) -> Stdcompat.String.equal l1 r1 && Stdcompat.Option.equal (Stdcompat.String.equal) l2 r2) l r)
+            ~cmp:(fun l r -> Stdlib.List.equal (fun (l1, l2) (r1, r2) -> Stdlib.String.equal l1 r1 && Stdlib.Option.equal (Stdlib.String.equal) l2 r2) l r)
             ~printer:(fun l -> Format.asprintf "%a" (Ocolor_format.pp_list (Ocolor_format.pp_pair Format.pp_print_string (Ocolor_format.pp_option Format.pp_print_string))) l)
             l expected
         in
@@ -910,10 +910,10 @@ module BasicTestCase(C: CFG_PARSER_TEST_CASE) =
           CF.setitem "zing" dict cf
         in
         let () = assert_eq_string_list ["zing"] (CF.sections cf) in
-        let () = assert_eq_string_list ["foo"; "option1"; "option2"] (CF.getitem "zing" cf |> CF.SectionProxy.keys |> List.sort Stdcompat.String.compare) in
+        let () = assert_eq_string_list ["foo"; "option1"; "option2"] (CF.getitem "zing" cf |> CF.SectionProxy.keys |> List.sort Stdlib.String.compare) in
         let () = CF.clear cf in
         let () = assert_eq_string_list [] (CF.sections cf) in
-        let () = assert_eq_string_list ["foo"] (CF.getitem cfg.default_section cf |> CF.SectionProxy.keys |> List.sort Stdcompat.String.compare) in
+        let () = assert_eq_string_list ["foo"] (CF.getitem cfg.default_section cf |> CF.SectionProxy.keys |> List.sort Stdlib.String.compare) in
         ()
       in
       "test_clear" >:: test
@@ -931,7 +931,7 @@ module BasicTestCase(C: CFG_PARSER_TEST_CASE) =
             Format.asprintf "name2 %s value2\n" delimiter;
             Format.asprintf "[section3]\n";
             Format.asprintf "name3 %s value3\n" delimiter;
-          ] |> Stdcompat.String.concat "" |> from_string ~defaults cfg
+          ] |> Stdlib.String.concat "" |> from_string ~defaults cfg
         in
         let () = assert_eq_string_list_as_set ["name1"; "named"]  (CF.getitem "section1" cf |> CF.SectionProxy.keys) in
         let () = assert_eq_string_list_as_set ["name2"; "named"]  (CF.getitem "section2" cf |> CF.SectionProxy.keys) in

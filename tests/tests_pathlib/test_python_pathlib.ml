@@ -1,7 +1,7 @@
 open OUnit2
 open Plato.Pathlib
 
-module StringMap = Stdcompat.Map.Make(Stdcompat.String)
+module StringMap = Stdlib.Map.Make(Stdlib.String)
 
 let assert_equal_int = assert_equal ~cmp:(Int.equal) ~printer:(fun d -> Format.asprintf "%d" d)
 let assert_equal_string = assert_equal ~cmp:(String.equal) ~printer:(fun s -> Format.asprintf "<%s>" s)
