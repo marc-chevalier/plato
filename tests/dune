@@ -13,5 +13,6 @@
   tests_datetime
   tests_list
   tests_pathlib
+  tests_shlex
   tests_str
   tests_string))

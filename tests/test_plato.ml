@@ -8,6 +8,7 @@ let run_tests () =
       Tests_datetime.test;
       Tests_list.test;
       Tests_pathlib.test;
+      Tests_shlex.test;
       Tests_str.test;
       Tests_string.test;
     ]

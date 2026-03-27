@@ -1,0 +1,3 @@
+(library
+ (name tests_shlex)
+ (libraries ocolor ounit2 plato str))
