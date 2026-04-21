@@ -74,7 +74,7 @@ let ord2ymd (n: int) : int * int * int =
     let month, preceding =
       if preceding > n then
         let month = month - 1 in
-        let preceding = preceding - _DAYS_IN_MONTH.(month) + (if month = 2 && leapyear then 1 else 0) in  
+        let preceding = preceding - _DAYS_IN_MONTH.(month) + (if month = 2 && leapyear then 1 else 0) in
         month, preceding
       else
         month, preceding
@@ -173,7 +173,7 @@ let parse_hh_mm_ss_ff (tstr: string) : int * int * int * int =
           else if exp mod 2 = 0 then pow (base * base) (exp / 2)
           else base * pow (base * base) (exp / 2)
         in
-          time_comps.(3) <- time_comps.(3) * pow 10 (9 - len_remainder)
+        time_comps.(3) <- time_comps.(3) * pow 10 (9 - len_remainder)
   in
   time_comps.(0), time_comps.(1), time_comps.(2), time_comps.(3)
 
@@ -189,7 +189,7 @@ let check_date_fields (year: int) (month: int) (day: int) : unit =
 let check_time_fields (hour: int) (minute: int) (second: int) (nanosecond: int) (fold: int): unit =
   if not (0 <= hour && hour <= 23) then
     raise (Exn.ValueError "hour must be in 0..23");
-  if not (0 <= minute && minute <= 59) then 
+  if not (0 <= minute && minute <= 59) then
     raise (Exn.ValueError "minute must be in 0..59");
   if not (0 <= second && second <= 59) then
     raise (Exn.ValueError "second must be in 0..59");
@@ -201,7 +201,7 @@ let check_time_fields (hour: int) (minute: int) (second: int) (nanosecond: int) 
 let divide_and_round (a: int) (b: int) : int =
   let q, r = divmod a b in
   let r = 2 * r in
-  let greater_than_half = if b > 0 then r > b else r < b in 
+  let greater_than_half = if b > 0 then r > b else r < b in
   if greater_than_half || r = b && q mod 2 = 1 then
     q + 1
   else
@@ -586,11 +586,11 @@ module Date =
         year, week + 1, day + 1
       else if week >= 52 then
         begin
-          if today >= isoweek1monday (year + 1) then 
+          if today >= isoweek1monday (year + 1) then
             let year = year + 1 in
             let week = 0 in
             year, week + 1, day + 1
-          else 
+          else
             year, week + 1, day + 1
         end
       else
@@ -758,7 +758,7 @@ module TimeDatetimeTZ =
                 let m = Timedelta.(floordiv_t m (make ~minutes:1 ())) in
                 if 0 <= h && h < 24 then
                   self.hashcode <- Stdlib.Hashtbl.hash (make ~hour:h ~minute:m ~second:self.second ~nanosecond:self.nanosecond ())
-                else 
+                else
                   self.hashcode <- Stdlib.Hashtbl.hash (h, m, self.second, self.nanosecond)
             end;
           self.hashcode
@@ -810,7 +810,7 @@ module TimeDatetimeTZ =
         let dst ({tzinfo; _}: t) : Timedelta.t option =
           match tzinfo with
           | None -> None
-          | Some tzinfo -> 
+          | Some tzinfo ->
             let offset = tzinfo.dst None in
             let () = check_utc_offset "dst" offset in
             offset
@@ -937,7 +937,7 @@ module TimeDatetimeTZ =
           in
           match return with
           | Some return -> return
-          | None -> 
+          | None ->
             if base_compare then
               Stdlib.compare
                 (self.year, self.month, self.day, self.hour, self.minute, self.second, self.nanosecond)
@@ -1226,7 +1226,7 @@ module TimeDatetimeTZ =
             | None -> ~-1
             | Some dst when Timedelta.bool dst -> 1
             | Some _ -> ~-1
-          in        
+          in
           build_struct_time self.year self.month self.day self.hour self.minute self.second dst
 
         let mktime (self: t) : int =
@@ -1332,16 +1332,18 @@ module TimeDatetimeTZ =
               l
           in
           let s = Format.asprintf "%s.%s(%s)" __MODULE__ "datetime" (Stdlib.String.concat ", " (Stdlib.List.map string_of_int l)) in
-          match self.tzinfo with
-          | Some tzinfo ->
-            assert (Str.slice ~start:~-1 s = ")");
-            Format.asprintf "%s, tzinfo=%s)" (Str.slice ~stop:~-1 s) (tzinfo.tzname None)
-          | None ->
-            if self.fold <> 0 then 
-              let () = assert (Str.slice ~start:~-1 s = ")") in
-              Format.asprintf "%s, fold=)" (Str.slice ~stop:~-1 s)
-            else
-              s
+          let s =
+            match self.tzinfo with
+            | Some tzinfo ->
+              assert (Str.slice ~start:~-1 s = ")");
+              Format.asprintf "%s, tzinfo=%s)" (Str.slice ~stop:~-1 s) (tzinfo.tzname None)
+            | None -> s
+          in
+          if self.fold <> 0 then
+            let () = assert (Str.slice ~start:~-1 s = ")") in
+            Format.asprintf "%s, fold=%d)" (Str.slice ~stop:~-1 s) self.fold
+          else
+            s
 
         let tzname (self: t) : string option =
           match self.tzinfo with
