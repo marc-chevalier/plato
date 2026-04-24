@@ -60,7 +60,7 @@ module MakeFlavour(F: FLAVOUR_PARAM) : FLAVOUR with module PathMod = F.PathMod =
 
     let altsep_s : string option = Stdlib.Option.map (Stdlib.String.make 1) altsep
 
-    let replace_altsep (s: string) : string = 
+    let replace_altsep (s: string) : string =
       match altsep_s with
       | None -> s
       | Some altsep_s -> NoPlato.Str.(global_replace (regexp_string altsep_s) (quote sep_s) s)
@@ -114,7 +114,7 @@ module MakeFlavour(F: FLAVOUR_PARAM) : FLAVOUR with module PathMod = F.PathMod =
             (drv, root, parsed)
             it
         with
-        | Break (drv, root, parts) -> drv, root, parts 
+        | Break (drv, root, parts) -> drv, root, parts
       in
       let parsed =
         if drv <> "" || root <> "" then
@@ -545,7 +545,7 @@ module MakePurePath (F: FLAVOUR) : FULL_PURE_PATH with module Flavour = F =
         raise (Exn.ValueError (Format.asprintf "Invalid suffix %s" new_suffix))
       else
         let name = name self in
-        if name = "" then 
+        if name = "" then
           raise (Exn.ValueError (Format.asprintf "%a has an empty name" pp self))
         else
           let old_suffix = suffix self in

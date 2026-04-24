@@ -62,7 +62,7 @@ let normpath (path: string) : string =
       "."
 
 let splitroot (p: string) : string * string * string =
-  let empty = "" in 
+  let empty = "" in
   if Str.slice ~stop:1 p <> sep_s then
     empty, empty, p
   else if Str.slice ~start:1 ~stop:2 p <> sep_s || Str.slice ~start:2 ~stop:3 p = sep_s then

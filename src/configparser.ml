@@ -846,7 +846,7 @@ module ConfigParser
       let () =
         match vars with
         | None -> ()
-        | Some vars -> Map.iter (fun key value -> Map.setitem (self.optionxform key) value d) vars 
+        | Some vars -> Map.iter (fun key value -> Map.setitem (self.optionxform key) value d) vars
       in
       let value_getter =
         if raw then
@@ -870,7 +870,7 @@ module ConfigParser
       : a =
       Stdlib.Option.get (get self ~raw ?vars section option) |> conv
 
-    let get_conv (type a) (self: t) ?(raw: bool = false) ?(vars: string option Map.t option) ?(fallback: a option) 
+    let get_conv (type a) (self: t) ?(raw: bool = false) ?(vars: string option Map.t option) ?(fallback: a option)
         (section: string) (conv: string -> a) (option: string)
       : a =
       match get_ self ~raw ?vars section conv option with
@@ -880,12 +880,12 @@ module ConfigParser
         | None -> Printexc.(raise_with_backtrace e (get_raw_backtrace ()))
         | Some fallback -> fallback
 
-    let getint (self: t) ?(raw: bool = false) ?(vars: string option Map.t option) ?(fallback: int option) 
+    let getint (self: t) ?(raw: bool = false) ?(vars: string option Map.t option) ?(fallback: int option)
         (section: string) (option: string)
       : int =
       get_conv self ~raw ?vars ?fallback section int_of_string option
 
-    let getfloat (self: t) ?(raw: bool = false) ?(vars: string option Map.t option) ?(fallback: float option) 
+    let getfloat (self: t) ?(raw: bool = false) ?(vars: string option Map.t option) ?(fallback: float option)
         (section: string) (option: string)
       : float =
       get_conv self ~raw ?vars ?fallback section float_of_string option
@@ -899,7 +899,7 @@ module ConfigParser
       | None -> raise (Failure (Format.asprintf "Not a boolean: %s" value))
       | Some b -> b
 
-    let getbool (self: t) ?(raw: bool = false) ?(vars: string option Map.t option) ?(fallback: bool option) 
+    let getbool (self: t) ?(raw: bool = false) ?(vars: string option Map.t option) ?(fallback: bool option)
         (section: string) (option: string)
       : bool =
       get_conv self ~raw ?vars ?fallback section convert_to_boolean_ option
@@ -1059,7 +1059,7 @@ module ConfigParser
 
     let pp ?(space_around_delimiters: bool = true) (fmt: Format.formatter) (self: t) : unit =
       let d =
-        let d = Stdlib.List.nth self.delimiters 0 in 
+        let d = Stdlib.List.nth self.delimiters 0 in
         if space_around_delimiters then
           Format.asprintf " %s " d
         else
@@ -1183,7 +1183,7 @@ module ConfigParser
         else
           match Map.getitem option d with
           | Some value ->
-            Interpolation.before_get 
+            Interpolation.before_get
               self.optionxform (interpolation_get self) (interpolation_items self)
               section option value d
             |> Stdlib.Option.some

@@ -12,7 +12,7 @@ let empty = ""
 let unc_prefix = "\\\\?\\UNC\\"
 let colon = ":"
 
-let replace_altsep (s: string) : string = 
+let replace_altsep (s: string) : string =
   NoPlato.Str.(global_replace (regexp_string altsep_s) "\\\\" s)
 
 let splitroot (p: string) : string * string * string =
@@ -180,7 +180,7 @@ let expanduser (path: string) : string =
           match Sys.getenv_opt "HOMEPATH" with
           | None -> raise (Return path)
           | Some homepath ->
-            let drive = 
+            let drive =
               match Sys.getenv_opt "HOMEDRIVE" with
               | None -> ""
               | Some homedrive -> homedrive

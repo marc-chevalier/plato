@@ -161,7 +161,7 @@ module Time:
 
     val tzname: t -> string option
 
-    val dst: t -> Timedelta.t option 
+    val dst: t -> Timedelta.t option
 
     val min: t
     val max: t

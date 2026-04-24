@@ -30,7 +30,7 @@ let slice (type a) ?(start: int option) ?(stop: int option) ?(step: int = 1) (l:
       let length = len l in
       let start = start + length in
       if start <= 0
-      then l 
+      then l
       else skip (start) l |> snd
   else
     let len = lazy (Stdlib.List.length l) in

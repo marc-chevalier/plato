@@ -72,7 +72,7 @@ let test_isoformat : test =
   in
   "isoformat" >::: List.map make_test test_cases
 
-let test_fromisoformat : test = 
+let test_fromisoformat : test =
   let test_cases = [
     "2025-04-08 13:11:46", 2025, 4, 8, 13, 11, 46, 0, None;
     "2025-04-08T13:11:46", 2025, 4, 8, 13, 11, 46, 0, None;

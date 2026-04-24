@@ -150,7 +150,7 @@ module Shlex =
         in
         let exception Return of string option in
         try
-          let () = 
+          let () =
             while Option.equal Stdlib.String.equal !raw self.eof do
               match self.filestack with
               | [] -> raise (Return !raw)
@@ -181,7 +181,7 @@ module Shlex =
       while not !break do
         let nextchar =
           match self.punctuation_chars, self.pushback_chars with
-          | "", _ | _, (None | Some []) -> 
+          | "", _ | _, (None | Some []) ->
             if self.instream_idx < Stdlib.String.length self.instream then
               let nextchar = Stdlib.String.get self.instream self.instream_idx in
               let () = self.instream_idx <- self.instream_idx + 1 in

@@ -106,7 +106,7 @@ let islice ?(start: int option) ?(stop: int option) ?(step: int = 1)
     raise (Exn.ValueError "Step for islice() must be a positive integer or None.");
   let start =
     match start with
-    | None -> 0 
+    | None -> 0
     | Some n when n >= 0 -> n
     | _ -> raise (Exn.ValueError "Indices for islice() must be None or a non negative integer.")
   in

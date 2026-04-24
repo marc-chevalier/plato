@@ -136,13 +136,13 @@ module BasicTestCase(C: CFG_PARSER_TEST_CASE) =
           assert_equal
             ~cmp:(List.equal (fun (a, b) (c, d) -> String.equal a c && Option.equal String.equal b d))
             ~printer:(fun l ->
-                Format.asprintf "%a" 
-                  (Ocolor_format.pp_list 
-                     (Ocolor_format.pp_pair 
-                        Format.pp_print_string 
-                        (Ocolor_format.pp_option Format.pp_print_string))) 
+                Format.asprintf "%a"
+                  (Ocolor_format.pp_list
+                     (Ocolor_format.pp_pair
+                        Format.pp_print_string
+                        (Ocolor_format.pp_option Format.pp_print_string)))
                   l)
-            l 
+            l
             f
         in
         (* Mapping access *)
@@ -308,7 +308,7 @@ module BasicTestCase(C: CFG_PARSER_TEST_CASE) =
           in
           ()
         else
-          let () = 
+          let () =
             CF.read_string t
               ([
                 Format.asprintf "[Duplicate Options Here]";
@@ -426,7 +426,7 @@ module BasicTestCase(C: CFG_PARSER_TEST_CASE) =
           in
           ()
         else
-          let () = 
+          let () =
             let config = CF.Map.make () in
             let section = CF.Map.make () in
             let () = CF.Map.setitem "option" (Some "with a value") section in
@@ -448,7 +448,7 @@ module BasicTestCase(C: CFG_PARSER_TEST_CASE) =
       in
       let make_basic_test cfg =
         make_basic_test cfg (
-          fun () -> 
+          fun () ->
             let cf = new_config cfg in
             let () = CF.read_dict cf config in
             cf
@@ -500,20 +500,20 @@ module BasicTestCase(C: CFG_PARSER_TEST_CASE) =
 
     let test_default_case_sensitivity (cfg: cfg_parser_testcase) : test =
       let test (_: test_ctxt) : unit =
-        let cf = 
+        let cf =
           let defaults = CF.Map.make () in
           let () = CF.Map.setitem "foo" (Some "Bar") defaults in
-          new_config ~defaults cfg 
+          new_config ~defaults cfg
         in
         let () =
           assert_eq_string_opt
             (Some "Bar")
             (CF.get cf (CF.default_section cf) "Foo")
         in
-        let cf = 
+        let cf =
           let defaults = CF.Map.make () in
           let () = CF.Map.setitem "Foo" (Some "Bar") defaults in
-          new_config ~defaults cfg 
+          new_config ~defaults cfg
         in
         let () =
           assert_eq_string_opt
@@ -1200,7 +1200,7 @@ module MultilineValuesTestCase =
     let wonderful_spam = (
       "I'm having spam spam spam spam "^
       "spam spam spam beaked beans spam "^
-      "spam spam and spam!" 
+      "spam spam and spam!"
     ) |> Re.replace (Re.Perl.compile_pat " ") ~f:(fun _ -> "\t\n")
 
     let test_dominating_multiline_values (cfg: cfg_parser_testcase) : test =
@@ -1334,7 +1334,7 @@ module ConfigParserTestCaseExtendedInterpolation =
         | Some optionxform -> CF.set_optionxform cf optionxform
       in
       let () = CF.read_string cf s in
-      cf 
+      cf
 
     let test_interpolation_missing_value (cfg: cfg_parser_testcase) : test =
       let test (_: test_ctxt) : unit =
@@ -1559,11 +1559,11 @@ module ConfigParserTestCaseTrickyFile =
         in
         let () =
           let vars = CF.Map.make () in
-          let () = CF.Map.setitem "interpolate" (Some "-1") vars in 
+          let () = CF.Map.setitem "interpolate" (Some "-1") vars in
           assert_eq_int (CF.getint cf ~vars (CF.default_section cf) "go") ~-1
         in
         let () =
-          assert_raises (Failure "int_of_string") (fun () -> 
+          assert_raises (Failure "int_of_string") (fun () ->
               let vars = CF.Map.make () in
               let () = CF.Map.setitem "interpolate" (Some "-1") vars in
               CF.getint ~raw:true cf (CF.default_section cf) "go"

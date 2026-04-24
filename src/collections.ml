@@ -132,7 +132,7 @@ module Abc =
             done
           let contains (e: e) (t: t) : bool =
             let exception Found in
-            match iter (fun _ e_ -> if equal_e e e_ then raise Found) t with 
+            match iter (fun _ e_ -> if equal_e e e_ then raise Found) t with
             | () -> false
             | exception Found -> true
         end)
@@ -227,7 +227,7 @@ module Abc =
               | () -> raise (Exn.KeyError "popitem(): mutable mapping is empty")
               | exception Stop (k, v) -> delitem k t; k, v
           let clear (t: t) : unit =
-            try 
+            try
               while true do
                 popitem t |> ignore
               done

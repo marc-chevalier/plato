@@ -9,8 +9,8 @@ module TestModule =
 
     let test_constants : test =
       let test (_: test_ctxt) : unit =
-        let () = assert_equal_int minyear 1 in 
-        let () = assert_equal_int maxyear 9999 in 
+        let () = assert_equal_int minyear 1 in
+        let () = assert_equal_int maxyear 9999 in
         ()
       in
       "test_constants" >:: test
