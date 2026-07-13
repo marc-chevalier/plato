@@ -2,5 +2,4 @@
  (name        plato)
  (public_name plato)
  (libraries re noPlato helpers unix)
- (preprocess (action (run %{bin:cppo} -V OCAML:%{ocaml_version} %{input-file})))
 )
